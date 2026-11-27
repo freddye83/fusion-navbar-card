@@ -1,4 +1,4 @@
-# 🧭 Fusion Navbar Card — v1.5.0
+# 🧭 Fusion Navbar Card — v1.5.1
 
 🇫🇷 Français · [🇬🇧 English](README.en.md) · [Changelog](CHANGELOG.md)
 
@@ -45,7 +45,7 @@ Barre de navigation qui remplace le header de Home Assistant. Elle reprend le me
 ### Manuelle
 1. Copie `fusion-navbar-card.js` dans `/config/www/fusion-navbar-card/` (via Samba, File editor ou Studio Code Server). Crée le dossier s'il n'existe pas.
 2. **Paramètres → Tableaux de bord → ⋮ → Ressources → Ajouter une ressource**
-   - URL : `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.5.0`
+   - URL : `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.5.1`
    - Type : **Module JavaScript**
 3. Recharge la page avec Ctrl + F5. Dans l'application mobile : Paramètres de l'appli → Débogage → Vider le cache du frontend.
 4. À chaque mise à jour : remplace le fichier et incrémente `?v=` dans l'URL de la ressource.
@@ -91,6 +91,193 @@ Barre de navigation qui remplace le header de Home Assistant. Elle reprend le me
 Comportement : un appui suit `tap_action`, sinon `url`, sinon ouvre le sous-menu, sinon la fiche de l'entité. Un appui long ouvre le sous-menu s'il existe, sinon `hold_action`.
 
 Dans un sous-menu, une tuile avec une `url` navigue ; une tuile avec une `entity` l'allume / l'éteint (lumière, interrupteur, volet…), lance un script / une scène ou appuie sur un bouton, sinon ouvre sa fiche ; un appui long ouvre toujours la fiche ; une tuile avec son propre `popup` ouvre un sous-niveau.
+
+## Sous-menus (`popup`) en détail
+
+Un sous-menu est une **liste de tuiles attachée à un onglet**, sous la clé `popup`. Il s'affiche dans un panneau au-dessus de la barre (ou à côté d'une barre latérale), avec un fil d'Ariane, un bouton retour et un bouton fermer. Échap ou un clic à côté ferme le panneau.
+
+### Ouvrir le sous-menu
+| L'onglet a… | Appui court | Appui long (½ s) |
+|---|---|---|
+| une `url` et un `popup` | navigue vers la vue | ouvre le sous-menu |
+| un `popup` sans `url` ni `tap_action` | ouvre le sous-menu | ouvre le sous-menu |
+| un `tap_action` et un `popup` | exécute l'action | ouvre le sous-menu |
+
+### Ce que fait une tuile
+| La tuile a… | Appui court | Appui long |
+|---|---|---|
+| `tap_action` | exécute l'action (le panneau se ferme seulement pour `navigate` / `url`) | `hold_action`, sinon fiche de l'entité |
+| `url` | navigue et ferme le panneau | fiche de l'entité si `entity`, sinon ouvre son `popup` |
+| son propre `popup` (dossier) | ouvre le sous-niveau (flèche › sur la tuile) | idem |
+| `entity` seule | `light`, `switch`, `fan`, `cover`, `input_boolean`, `automation`, `siren`, `humidifier`, `valve`, `group` : bascule · `script`, `scene` : lance · `button`, `input_button` : appuie · autres : fiche | fiche de l'entité |
+
+Sans icône définie, une tuile reliée à une entité prend l'icône par défaut de cette entité (selon son domaine et son état). Une tuile reliée à une entité affiche son **état formaté** (« Allumé », « 21,5 °C »…) et se colore quand l'entité est active. Les états se mettent à jour en direct, panneau ouvert.
+
+### Clés d'une tuile
+`label`, `icon`, `entity`, `url`, `color`, `active_icon`, `active_color`, `active_state`, `show_state` (`false` pour masquer l'état), `tap_action`, `hold_action`, `popup` (sous-niveau), `popup_cards`, `admin_only`, `users`, `visibility`. Sans `label`, la tuile prend le nom de l'entité ; sans `icon`, l'icône de l'entité.
+
+### Exemple 1 — Lumières : appui court = la vue, appui long = les interrupteurs
+```yaml
+routes:
+  - label: Lumières
+    icon: mdi:lightbulb-group
+    url: lumieres
+    badge:
+      entities: [light.salon, light.cuisine, light.terrasse]
+    popup:
+      - entity: light.salon
+      - entity: light.cuisine
+      - label: Terrasse
+        entity: light.terrasse
+        color: amber
+```
+
+### Exemple 2 — Onglet « Maison » sans lien : un appui ouvre directement le sous-menu
+```yaml
+  - label: Maison
+    icon: mdi:home-variant
+    popup:
+      - label: Volets
+        icon: mdi:window-shutter
+        url: volets
+      - label: Chauffage
+        icon: mdi:radiator
+        url: chauffage
+      - label: Alarme
+        entity: alarm_control_panel.maison
+```
+
+### Exemple 3 — Dossiers sur 3 niveaux
+Le fil d'Ariane affiche « Lumières › Intérieur › Étage ».
+```yaml
+  - label: Lumières
+    icon: mdi:lightbulb-group
+    popup:
+      - label: Intérieur
+        icon: mdi:sofa
+        popup:
+          - entity: light.salon
+          - entity: light.cuisine
+          - label: Étage
+            icon: mdi:stairs-up
+            popup:
+              - entity: light.chambre
+              - entity: light.bureau
+      - label: Extérieur
+        icon: mdi:tree
+        popup:
+          - entity: light.porche
+          - entity: light.jardin
+```
+
+### Exemple 4 — Scènes, scripts et actions
+Une scène ou un script se lance d'un appui. Avec `tap_action`, le panneau reste ouvert, sauf pour `navigate` et `url`.
+```yaml
+  - label: Ambiances
+    icon: mdi:palette
+    popup:
+      - entity: scene.soiree_film
+        icon: mdi:movie-open
+      - entity: script.tout_eteindre
+        icon: mdi:power
+        color: red
+      - label: Salon 30 %
+        icon: mdi:brightness-4
+        tap_action:
+          action: perform-action
+          perform_action: light.turn_on
+          target:
+            entity_id: light.salon
+          data:
+            brightness_pct: 30
+      - label: Réglages lumières
+        icon: mdi:cog
+        tap_action:
+          action: navigate
+          navigation_path: /config/entities?search=light
+```
+
+### Exemple 5 — Icône et couleur selon l'état
+```yaml
+  - label: Ouvrants
+    icon: mdi:door
+    popup:
+      - label: Portail
+        entity: binary_sensor.portail
+        icon: mdi:gate
+        active_icon: mdi:gate-open
+        active_color: orange
+        tap_action:
+          action: toggle
+          entity: switch.portail_commande
+      - label: Garage
+        entity: cover.garage
+        active_state: [open, opening]
+        active_color: red
+      - label: Pompe piscine
+        entity: switch.pompe
+        show_state: false
+```
+
+### Exemple 6 — Cartes Lovelace dans un sous-menu (`popup_cards`)
+Toute carte Lovelace, y compris une carte personnalisée, peut s'afficher dans le panneau, au-dessus ou au-dessous des tuiles. Sans tuile, le panneau n'affiche que les cartes. Les cartes reçoivent les états en direct ; elles sont détachées à la fermeture, ce qui arrête par exemple le flux d'une caméra.
+```yaml
+  - label: Caméras
+    icon: mdi:cctv
+    url: cameras
+    popup_cards:
+      - type: picture-entity
+        entity: camera.portail
+      - type: picture-entity
+        entity: camera.jardin
+```
+Réglages du panneau, au niveau de la carte :
+```yaml
+panel_width: large      # narrow, normal, large, xlarge, full
+cards_columns: 2        # 1 à 3
+cards_position: bottom  # top (défaut) ou bottom, par rapport aux tuiles
+```
+
+### Exemple 7 — Tuiles et cartes mélangées
+```yaml
+  - label: Piscine
+    icon: mdi:pool
+    popup:
+      - entity: switch.pompe
+      - entity: light.piscine
+      - entity: sensor.temperature_eau
+    popup_cards:
+      - type: thermostat
+        entity: climate.pac_piscine
+```
+
+### Exemple 8 — Tuiles réservées
+```yaml
+    popup:
+      - label: Redémarrer HA
+        icon: mdi:restart
+        admin_only: true
+        tap_action:
+          action: perform-action
+          perform_action: homeassistant.restart
+          confirmation:
+            text: Redémarrer Home Assistant ?
+      - label: Mode nuit
+        entity: input_boolean.mode_nuit
+        users: [Eric]          # nom ou id d'utilisateur
+      - label: Arrosage
+        entity: switch.arrosage
+        visibility:
+          - condition: state
+            entity: binary_sensor.pluie
+            state: "off"
+```
+
+### Dans l'éditeur visuel
+Déplie un onglet ; le cadre **Sous-menu** se trouve sous ses réglages. **Tuile entité**, **Tuile lien** et **Dossier** ajoutent une tuile ; chaque tuile se déplie et se règle comme un onglet (libellé, icône, entité, lien, couleurs, actions…). Se saisissent en YAML (éditeur de code de la carte) : `popup_cards`, `cards_columns`, `cards_position`, et pour les tuiles `users`, `visibility` et `active_state`.
+
+### Pourquoi certaines options sont en YAML
+L'éditeur visuel n'utilise que les composants publics et stables de Home Assistant (`ha-form`, sélecteurs). Éditer une carte Lovelace complète dans une autre carte demande les éditeurs internes de HA (`hui-card-element-editor`, sélecteur de cartes), qui changent souvent d'une version à l'autre : c'est ce genre de dépendance qui a cassé l'éditeur de navbar-card en 2026.1. Les conditions de visibilité par tuile ont le même problème : HA ne fournit pas leur éditeur comme sélecteur réutilisable.
 
 ## Éditeur visuel
 - **Général**, **Apparence**, **Position & comportement** : toutes les options de la barre.

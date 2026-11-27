@@ -4,6 +4,10 @@
 
 ## Français
 
+### 1.5.1
+- Une tuile reliée à une entité, sans icône définie, prend l'icône par défaut de l'entité (domaine, classe, état).
+- README : section détaillée sur les sous-menus, avec 8 exemples, et explication des options YAML uniquement.
+
 ### 1.5.0
 - **Éditeur visuel : gestion des sous-menus.** Cadre « Sous-menu » dans chaque onglet, avec boutons *Tuile entité*, *Tuile lien* et *Dossier* (sous-niveau, jusqu'à 3 niveaux), et compteur « Sous-menu · n » sur les onglets.
 - **Couleurs personnalisées** : pipette 🎨 à côté de chaque sélecteur de couleur (accent, onglet, couleur si active, pastille, neumorphisme), et bouton ✕ pour effacer.
@@ -42,6 +46,10 @@
 - Première version.
 
 ## English
+
+### 1.5.1
+- A tile linked to an entity with no icon set uses the entity's default icon (domain, class, state).
+- README: detailed sub-menu section with 8 examples, and explanation of YAML-only options.
 
 ### 1.5.0
 - **Visual editor: sub-menu management.** A “Sub-menu” frame in each tab, with *Entity tile*, *Link tile* and *Folder* buttons (sub-level, up to 3 levels), and a “Sub-menu · n” counter on tabs.

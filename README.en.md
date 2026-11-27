@@ -1,4 +1,4 @@
-# 🧭 Fusion Navbar Card — v1.5.0
+# 🧭 Fusion Navbar Card — v1.5.1
 
 [🇫🇷 Français](README.md) · 🇬🇧 English · [Changelog](CHANGELOG.md)
 
@@ -43,7 +43,7 @@ Inspired by [holm-navbar-card](https://github.com/kaaribou/holm-navbar-card) (ka
 ### Manual
 1. Copy `fusion-navbar-card.js` to `/config/www/fusion-navbar-card/` (via Samba, File editor or Studio Code Server). Create the folder if needed.
 2. **Settings → Dashboards → ⋮ → Resources → Add resource**
-   - URL: `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.5.0`
+   - URL: `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.5.1`
    - Type: **JavaScript module**
 3. Reload with Ctrl + F5. In the mobile app: App settings → Debugging → Reset frontend cache.
 4. On every update: replace the file and bump `?v=` in the resource URL.
@@ -89,6 +89,193 @@ Inspired by [holm-navbar-card](https://github.com/kaaribou/holm-navbar-card) (ka
 Behaviour: a tap follows `tap_action`, otherwise `url`, otherwise opens the sub-menu, otherwise the entity's more-info. A long press opens the sub-menu if there is one, otherwise `hold_action`.
 
 In a sub-menu, a tile with a `url` navigates; a tile with an `entity` toggles it (light, switch, cover…), runs a script / scene or presses a button, otherwise opens its more-info; a long press always opens the more-info; a tile with its own `popup` opens a sub-level.
+
+## Sub-menus (`popup`) in detail
+
+A sub-menu is a **list of tiles attached to a tab**, under the `popup` key. It opens in a panel above the bar (or next to a sidebar), with a breadcrumb, a back button and a close button. Escape or a click outside closes the panel.
+
+### Opening the sub-menu
+| The tab has… | Tap | Long press (½ s) |
+|---|---|---|
+| a `url` and a `popup` | navigates to the view | opens the sub-menu |
+| a `popup` with no `url` or `tap_action` | opens the sub-menu | opens the sub-menu |
+| a `tap_action` and a `popup` | runs the action | opens the sub-menu |
+
+### What a tile does
+| The tile has… | Tap | Long press |
+|---|---|---|
+| `tap_action` | runs the action (the panel only closes for `navigate` / `url`) | `hold_action`, otherwise the entity's more-info |
+| `url` | navigates and closes the panel | more-info if `entity`, otherwise opens its `popup` |
+| its own `popup` (folder) | opens the sub-level (› arrow on the tile) | same |
+| `entity` only | `light`, `switch`, `fan`, `cover`, `input_boolean`, `automation`, `siren`, `humidifier`, `valve`, `group`: toggle · `script`, `scene`: run · `button`, `input_button`: press · others: more-info | entity more-info |
+
+Without an icon set, a tile linked to an entity uses that entity's default icon (based on its domain and state). A tile linked to an entity shows its **formatted state** (“On”, “21.5 °C”…) and is highlighted when the entity is active. States update live while the panel is open.
+
+### Tile keys
+`label`, `icon`, `entity`, `url`, `color`, `active_icon`, `active_color`, `active_state`, `show_state` (`false` hides the state), `tap_action`, `hold_action`, `popup` (sub-level), `popup_cards`, `admin_only`, `users`, `visibility`. Without `label`, the tile uses the entity name; without `icon`, the entity icon.
+
+### Example 1 — Lights: tap = the view, long press = the switches
+```yaml
+routes:
+  - label: Lights
+    icon: mdi:lightbulb-group
+    url: lights
+    badge:
+      entities: [light.living_room, light.kitchen, light.terrace]
+    popup:
+      - entity: light.living_room
+      - entity: light.kitchen
+      - label: Terrace
+        entity: light.terrace
+        color: amber
+```
+
+### Example 2 — “Home” tab with no link: a tap opens the sub-menu directly
+```yaml
+  - label: Home
+    icon: mdi:home-variant
+    popup:
+      - label: Shutters
+        icon: mdi:window-shutter
+        url: shutters
+      - label: Heating
+        icon: mdi:radiator
+        url: heating
+      - label: Alarm
+        entity: alarm_control_panel.home
+```
+
+### Example 3 — Folders on 3 levels
+The breadcrumb shows “Lights › Indoor › Upstairs”.
+```yaml
+  - label: Lights
+    icon: mdi:lightbulb-group
+    popup:
+      - label: Indoor
+        icon: mdi:sofa
+        popup:
+          - entity: light.living_room
+          - entity: light.kitchen
+          - label: Upstairs
+            icon: mdi:stairs-up
+            popup:
+              - entity: light.bedroom
+              - entity: light.office
+      - label: Outdoor
+        icon: mdi:tree
+        popup:
+          - entity: light.porch
+          - entity: light.garden
+```
+
+### Example 4 — Scenes, scripts and actions
+A scene or a script runs on tap. With `tap_action`, the panel stays open, except for `navigate` and `url`.
+```yaml
+  - label: Moods
+    icon: mdi:palette
+    popup:
+      - entity: scene.movie_night
+        icon: mdi:movie-open
+      - entity: script.all_off
+        icon: mdi:power
+        color: red
+      - label: Living room 30 %
+        icon: mdi:brightness-4
+        tap_action:
+          action: perform-action
+          perform_action: light.turn_on
+          target:
+            entity_id: light.living_room
+          data:
+            brightness_pct: 30
+      - label: Light settings
+        icon: mdi:cog
+        tap_action:
+          action: navigate
+          navigation_path: /config/entities?search=light
+```
+
+### Example 5 — State-based icon and color
+```yaml
+  - label: Openings
+    icon: mdi:door
+    popup:
+      - label: Gate
+        entity: binary_sensor.gate
+        icon: mdi:gate
+        active_icon: mdi:gate-open
+        active_color: orange
+        tap_action:
+          action: toggle
+          entity: switch.gate_command
+      - label: Garage
+        entity: cover.garage
+        active_state: [open, opening]
+        active_color: red
+      - label: Pool pump
+        entity: switch.pump
+        show_state: false
+```
+
+### Example 6 — Lovelace cards in a sub-menu (`popup_cards`)
+Any Lovelace card, custom cards included, can be shown in the panel, above or below the tiles. Without tiles, the panel only shows the cards. Cards receive live states; they are detached when the panel closes, which for instance stops a camera stream.
+```yaml
+  - label: Cameras
+    icon: mdi:cctv
+    url: cameras
+    popup_cards:
+      - type: picture-entity
+        entity: camera.gate
+      - type: picture-entity
+        entity: camera.garden
+```
+Panel settings, at card level:
+```yaml
+panel_width: large      # narrow, normal, large, xlarge, full
+cards_columns: 2        # 1 to 3
+cards_position: bottom  # top (default) or bottom, relative to the tiles
+```
+
+### Example 7 — Tiles and cards together
+```yaml
+  - label: Pool
+    icon: mdi:pool
+    popup:
+      - entity: switch.pump
+      - entity: light.pool
+      - entity: sensor.water_temperature
+    popup_cards:
+      - type: thermostat
+        entity: climate.pool_heat_pump
+```
+
+### Example 8 — Restricted tiles
+```yaml
+    popup:
+      - label: Restart HA
+        icon: mdi:restart
+        admin_only: true
+        tap_action:
+          action: perform-action
+          perform_action: homeassistant.restart
+          confirmation:
+            text: Restart Home Assistant?
+      - label: Night mode
+        entity: input_boolean.night_mode
+        users: [Eric]          # user name or id
+      - label: Watering
+        entity: switch.watering
+        visibility:
+          - condition: state
+            entity: binary_sensor.rain
+            state: "off"
+```
+
+### In the visual editor
+Expand a tab; the **Sub-menu** frame is below its settings. **Entity tile**, **Link tile** and **Folder** add a tile; each tile expands and is configured like a tab (label, icon, entity, link, colors, actions…). Entered in YAML (the card's code editor): `popup_cards`, `cards_columns`, `cards_position`, and for tiles `users`, `visibility` and `active_state`.
+
+### Why some options are YAML-only
+The visual editor only uses public, stable Home Assistant components (`ha-form`, selectors). Editing a full Lovelace card inside another card requires HA's internal editors (`hui-card-element-editor`, card picker), which change often between releases: this kind of dependency broke navbar-card's editor in 2026.1. Per-tile visibility conditions have the same issue: HA does not expose their editor as a reusable selector.
 
 ## Visual editor
 - **General**, **Appearance**, **Position & behaviour**: every bar option.

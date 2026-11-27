@@ -4,7 +4,7 @@
  * Remplace le header natif : onglets, sous-menus, pastilles, états d'entités.
  * Licence MIT.
  */
-const VERSION = "1.5.0";
+const VERSION = "1.5.1";
 const CARD_TAG = "fusion-navbar-card";
 const BAR_TAG = "fusion-navbar-bar";
 const EDITOR_TAG = "fusion-navbar-card-editor";
@@ -526,9 +526,9 @@ nav.v .sep { width: auto; height: 1px; margin: 2px 6px; }
 .tile:active { transform: scale(.96); }
 .tile:focus-visible { outline: 2px solid var(--fnb-accent); }
 .tile .ti { display: flex; align-items: center; justify-content: center; }
-.tile .ti ha-icon { --mdc-icon-size: 26px; color: var(--item-color, var(--fnb-text2)); transition: color .25s; }
+.tile .ti ha-icon, .tile .ti ha-state-icon { --mdc-icon-size: 26px; color: var(--item-color, var(--fnb-text2)); transition: color .25s; }
 .tile.on { background: color-mix(in srgb, var(--item-accent) 20%, transparent); }
-.tile.on .ti ha-icon { color: var(--item-color, var(--item-accent)); }
+.tile.on .ti ha-icon, .tile.on .ti ha-state-icon { color: var(--item-color, var(--item-accent)); }
 .tile .st:empty { display: none; }
 .tile.sel { box-shadow: inset 0 0 0 2px var(--item-accent); }
 .tile .tl { font-size: 12px; font-weight: 500; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
@@ -723,14 +723,14 @@ nav.glass.tone-light .item:not(.sel) .ind ha-icon { filter: saturate(.95) bright
 .panel.glass .tile .ti { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center;
   background: color-mix(in srgb, var(--item-color, var(--item-accent)) 18%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--item-color, var(--item-accent)) 30%, transparent); transition: background .3s; }
-.panel.glass .tile .ti ha-icon { --mdc-icon-size: 21px; color: var(--item-color, var(--item-accent)); }
+.panel.glass .tile .ti ha-icon, .panel.glass .tile .ti ha-state-icon { --mdc-icon-size: 21px; color: var(--item-color, var(--item-accent)); }
 .panel.glass .tile .tl { font-size: 12.5px; font-weight: 700; color: #fff; }
 .panel.glass .tile .st { color: rgba(225,238,244,.6); margin-top: -4px; }
 .panel.glass .tile .more { top: 9px; right: 7px; --mdc-icon-size: 18px; color: rgba(255,255,255,.45); }
 .panel.glass .tile.on { background: linear-gradient(160deg, color-mix(in srgb, var(--item-accent) 30%, transparent), color-mix(in srgb, var(--item-accent) 10%, transparent));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--item-accent) 55%, transparent), 0 6px 18px -8px var(--item-accent); }
 .panel.glass .tile.on .ti { background: var(--item-accent); }
-.panel.glass .tile.on .ti ha-icon { color: #fff; color: lch(from var(--item-accent) calc((62 - l) * infinity) 0 0); }
+.panel.glass .tile.on .ti ha-icon, .panel.glass .tile.on .ti ha-state-icon { color: #fff; color: lch(from var(--item-accent) calc((62 - l) * infinity) 0 0); }
 .panel.glass .tile.on .st, .panel.glass .tile.on .more { color: #fff; }
 .panel.glass .tile.on .tl { text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 .panel.glass.tone-light .tile.on .tl { text-shadow: none; }
@@ -1251,9 +1251,12 @@ class FusionNavbarBar extends HTMLElement {
     if (s && it.show_state !== false) {
       try { st = hass.formatEntityState ? hass.formatEntityState(s) : s.state; } catch (e) { st = s.state; }
     }
-    const icon = (on && it.active_icon) || it.icon || s?.attributes?.icon || (hasPopup(it) ? "mdi:folder-outline" : "mdi:circle-medium");
+    const own = (on && it.active_icon) || it.icon || s?.attributes?.icon;
+    const icon = own || (hasPopup(it) ? "mdi:folder-outline" : "mdi:circle-medium");
     const color = cssColor((on && it.active_color) || it.color);
-    return { s, on, sel, st, icon, color };
+    // sans icône définie : icône par défaut de l'entité (domaine / classe / état) via ha-state-icon
+    const stateIcon = !own && !!s && !hasPopup(it);
+    return { s, on, sel, st, icon, color, stateIcon };
   }
 
   /* Mise à jour des états sans reconstruire (pas d'animation rejouée) */
@@ -1266,12 +1269,15 @@ class FusionNavbarBar extends HTMLElement {
       const d = this._tileData(it);
       t.classList.toggle("on", d.on);
       t.classList.toggle("sel", d.sel);
-      t.querySelector(".ti ha-icon")?.setAttribute("icon", d.icon);
+      const ti = t.querySelector(".ti");
+      if (d.stateIcon && !ti.querySelector("ha-state-icon")) ti.innerHTML = `<ha-state-icon data-e="${esc(it.entity)}"></ha-state-icon>`;
+      else if (!d.stateIcon) { if (!ti.querySelector("ha-icon")) ti.innerHTML = `<ha-icon></ha-icon>`; ti.querySelector("ha-icon").setAttribute("icon", d.icon); }
       t.style.setProperty("--item-accent", d.color || "var(--fnb-accent)");
       if (d.color) t.style.setProperty("--item-color", d.color); else t.style.removeProperty("--item-color");
       const stEl = t.querySelector(".st");
       if (stEl) stEl.textContent = d.st;
     });
+    this._syncStateIcons();
     const lvl = P.stack[P.stack.length - 1];
     (lvl.cardEls || []).forEach((el) => (el.hass = this.hass));
   }
@@ -1288,7 +1294,7 @@ class FusionNavbarBar extends HTMLElement {
       const d = this._tileData(it);
       const label = it.label || d.s?.attributes?.friendly_name || it.entity || "";
       const more = hasPopup(it) ? `<ha-icon class="more" icon="mdi:chevron-right"></ha-icon>` : "";
-      return `<button class="tile ${d.on ? "on" : ""} ${d.sel ? "sel" : ""}" data-i="${i}" style="--i:${i};--item-accent:${esc(d.color || "var(--fnb-accent)")};${d.color ? `--item-color:${esc(d.color)}` : ""}">${more}<span class="ti"><ha-icon icon="${esc(d.icon)}"></ha-icon></span><span class="tl">${esc(label)}</span><span class="st">${esc(d.st)}</span></button>`;
+      return `<button class="tile ${d.on ? "on" : ""} ${d.sel ? "sel" : ""}" data-i="${i}" style="--i:${i};--item-accent:${esc(d.color || "var(--fnb-accent)")};${d.color ? `--item-color:${esc(d.color)}` : ""}">${more}<span class="ti">${d.stateIcon ? `<ha-state-icon data-e="${esc(it.entity)}"></ha-state-icon>` : `<ha-icon icon="${esc(d.icon)}"></ha-icon>`}</span><span class="tl">${esc(label)}</span><span class="st">${esc(d.st)}</span></button>`;
     }).join("");
 
     const glass = styleClass(cfg, hass, this);
@@ -1316,7 +1322,15 @@ class FusionNavbarBar extends HTMLElement {
       const it = items[+t.dataset.i];
       bindGestures(t, { tap: () => this._tileTap(it), hold: () => this._tileHold(it) });
     });
+    this._syncStateIcons();
     this._mountCards(lvl, panel.querySelector(".cards"));
+  }
+
+  _syncStateIcons() {
+    this.pop.querySelectorAll("ha-state-icon[data-e]").forEach((el) => {
+      el.hass = this.hass;
+      el.stateObj = this.hass.states[el.dataset.e];
+    });
   }
 
   async _mountCards(lvl, host) {
