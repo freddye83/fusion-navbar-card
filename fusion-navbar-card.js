@@ -4,7 +4,7 @@
  * Remplace le header natif : onglets, sous-menus, pastilles, états d'entités.
  * Licence MIT.
  */
-const VERSION = "1.5.1";
+const VERSION = "1.6.0";
 const CARD_TAG = "fusion-navbar-card";
 const BAR_TAG = "fusion-navbar-bar";
 const EDITOR_TAG = "fusion-navbar-card-editor";
@@ -22,6 +22,7 @@ console.info(
 const DEFAULTS = {
   scope: "dashboard", // dashboard | dashboard_main (sauf sous-vues) | view
   hide_header: "never", // never | always | mobile | desktop
+  hide_sidebar: "never", // never | always | mobile | desktop (sidebar native de HA)
   auto_padding: true,
   auto_views: false,
   subview_back: true,
@@ -908,8 +909,10 @@ class FusionNavbarBar extends HTMLElement {
 
   get orient() { return this.side === "left" || this.side === "right" ? "v" : "h"; }
 
-  wantsHideHeader() {
-    const h = this.cfg?.hide_header;
+  wantsHideHeader() { return this.wantsHide("hide_header"); }
+
+  wantsHide(key) {
+    const h = this.cfg?.[key];
     if (h === true || h === "always") return true;
     if (h === "mobile") return this.ctx.narrow;
     if (h === "desktop") return !this.ctx.narrow;
@@ -1183,7 +1186,20 @@ class FusionNavbarBar extends HTMLElement {
     const { cfg, ctx } = this;
     haptic(cfg);
     switch (r.kind) {
-      case "menu": fire(this, "hass-toggle-menu"); return;
+      case "menu": {
+        if (Ctl.sidebarHidden || Ctl.sidebarPeek) {
+          Ctl.sidebarPeek = !Ctl.sidebarPeek;
+          Ctl.update();
+          if (Ctl.sidebarPeek && ctx.narrow) {
+            const ev = new Event("hass-toggle-menu", { bubbles: true, composed: true });
+            ev.detail = {}; ev.__fnb = true;
+            this.dispatchEvent(ev);
+          }
+          return;
+        }
+        fire(this, "hass-toggle-menu");
+        return;
+      }
       case "search": openSearch(this, r.search_mode); return;
       case "assist": openAssist(this, Ctl.root); return;
       case "edit": {
@@ -1410,13 +1426,15 @@ const Ctl = {
   editMode: false,
   started: false,
   scrollHidden: false,
+  sidebarHidden: false,
+  sidebarPeek: false,
   lastY: 0,
   _t: null,
 
   start() {
     if (this.started) return;
     this.started = true;
-    window.addEventListener("location-changed", () => this.schedule(0));
+    window.addEventListener("location-changed", () => { this.sidebarPeek = false; this.schedule(0); });
     window.addEventListener("popstate", () => this.schedule(0));
     window.addEventListener("resize", () => this.schedule(60));
     document.addEventListener("scroll", (e) => this.onScroll(e), { capture: true, passive: true });
@@ -1576,6 +1594,9 @@ const Ctl = {
       if (el.update({ hass, cfg, ctx: this.makeCtx(cfg, cur, l.srcDash, l.srcViews), edit: this.editMode })) shown.push(el);
     }
 
+    // Sidebar native de HA
+    this.applySidebar(!this.editMode && !this.sidebarPeek && shown.some((b) => b.wantsHide("hide_sidebar")));
+
     // Header + marges
     const hideHeader = !this.editMode && shown.some((b) => b.wantsHideHeader());
     const header = sr.querySelector(".header");
@@ -1614,7 +1635,39 @@ const Ctl = {
     if (st.textContent !== css) st.textContent = css;
   },
 
+  /* Masquage de la sidebar native : mêmes cibles que kiosk-mode (ha-sidebar, wa-drawer, .sidebar-shell) */
+  applySidebar(on) {
+    const main = haRoot()?.shadowRoot?.querySelector("home-assistant-main");
+    const msr = main?.shadowRoot;
+    if (!msr) return;
+    const drawer = msr.querySelector("ha-drawer");
+    // application mobile : attendre que le tiroir modal soit fermé avant de le masquer
+    if (on && drawer && drawer.type === "modal" && drawer.open) on = false;
+    const put = (root, id, css) => {
+      if (!root) return;
+      let st = root.querySelector(`style#${id}`);
+      if (!css) { st?.remove(); return; }
+      if (!st) { st = document.createElement("style"); st.id = id; root.appendChild(st); }
+      if (st.textContent !== css) st.textContent = css;
+    };
+    put(msr, "fusion-navbar-sidebar", on
+      ? `:host { --ha-sidebar-width: 0px !important; --mdc-drawer-width: 0px !important; }
+         partial-panel-resolver { --mdc-top-app-bar-width: 100% !important; }
+         ha-drawer > ha-sidebar { display: none !important; }`
+      : "");
+    put(drawer?.shadowRoot, "fusion-navbar-sidebar", on ? `wa-drawer, .sidebar-shell { display: none !important; }` : "");
+    this.sidebarHidden = on;
+    if (!this._menuBlock && main) {
+      // bloque l'ouverture de la sidebar masquée (bouton menu natif, glissement de l'appli), sauf depuis la barre
+      main.addEventListener("hass-toggle-menu", (e) => {
+        if (this.sidebarHidden && !e.__fnb) { e.stopImmediatePropagation(); e.preventDefault(); }
+      }, true);
+      this._menuBlock = true;
+    }
+  },
+
   unmountAll() {
+    this.applySidebar(false);
     for (const el of this.bars.values()) el.remove();
     this.bars.clear();
     if (this.root?.shadowRoot) this.root.shadowRoot.querySelector("style#fusion-navbar-root")?.remove();
@@ -1712,7 +1765,7 @@ const I18N = {
   fr: {
     general: "Général", appearance: "Apparence", colors: "Couleurs", position: "Position & comportement", routes: "Onglets",
     scope: "Portée", from: "Reprendre la barre du tableau de bord", from_id: "Identifiant de la barre source", id: "Identifiant de cette barre",
-    hide_header: "Masquer le header natif", auto_views: "Générer les onglets depuis les vues", subview_back: "Bouton retour sur les sous-vues",
+    hide_header: "Masquer le header natif", hide_sidebar: "Masquer la sidebar de HA", auto_views: "Générer les onglets depuis les vues", subview_back: "Bouton retour sur les sous-vues",
     auto_padding: "Marge automatique du contenu", hide_in_edit: "Masquer la barre en mode édition",
     style: "Style", shape: "Forme", size: "Taille", labels: "Libellés", desktop_labels: "Libellés (ordinateur)", accent: "Couleur d'accent",
     bubble_width: "Largeur des bulles", bubble_width_px: "Largeur des bulles (px)", glass_tone: "Teinte du verre", animation: "Animations",
@@ -1737,6 +1790,7 @@ const I18N = {
     o: {
       scope: { dashboard: "Toutes les vues du tableau de bord", dashboard_main: "Toutes les vues sauf les sous-vues", view: "Cette vue uniquement (barre secondaire)" },
       hide_header: { never: "Jamais", always: "Toujours", mobile: "Sur mobile", desktop: "Sur ordinateur" },
+      hide_sidebar: { never: "Jamais", always: "Toujours", mobile: "Sur mobile", desktop: "Sur ordinateur" },
       style: { theme: "Thème HA", glass: "Verre poli", neumorphism: "Neumorphisme (relief)", neumorphism_flat: "Neumorphisme (creusé)", solid: "Plein (couleur d'accent)", outline: "Contour", minimal: "Minimal" },
       shape: { rounded: "Arrondie (thème)", pill: "Pilule", square: "Carrée" },
       size: { small: "Petite", normal: "Normale", large: "Grande", xlarge: "Très grande" },
@@ -1759,7 +1813,7 @@ const I18N = {
   en: {
     general: "General", appearance: "Appearance", colors: "Colors", position: "Position & behaviour", routes: "Tabs",
     scope: "Scope", from: "Reuse the bar of dashboard", from_id: "Source bar id", id: "This bar id",
-    hide_header: "Hide native header", auto_views: "Generate tabs from views", subview_back: "Back button on subviews",
+    hide_header: "Hide native header", hide_sidebar: "Hide the HA sidebar", auto_views: "Generate tabs from views", subview_back: "Back button on subviews",
     auto_padding: "Automatic content padding", hide_in_edit: "Hide bar in edit mode",
     style: "Style", shape: "Shape", size: "Size", labels: "Labels", desktop_labels: "Labels (desktop)", accent: "Accent color",
     bubble_width: "Bubble width", bubble_width_px: "Bubble width (px)", glass_tone: "Glass tint", animation: "Animations",
@@ -1784,6 +1838,7 @@ const I18N = {
     o: {
       scope: { dashboard: "All views of the dashboard", dashboard_main: "All views except subviews", view: "This view only (secondary bar)" },
       hide_header: { never: "Never", always: "Always", mobile: "On mobile", desktop: "On desktop" },
+      hide_sidebar: { never: "Never", always: "Always", mobile: "On mobile", desktop: "On desktop" },
       style: { theme: "HA theme", glass: "Polished glass", neumorphism: "Neumorphism (raised)", neumorphism_flat: "Neumorphism (inset)", solid: "Solid (accent color)", outline: "Outline", minimal: "Minimal" },
       shape: { rounded: "Rounded (theme)", pill: "Pill", square: "Square" },
       size: { small: "Small", normal: "Normal", large: "Large", xlarge: "Extra large" },
@@ -1903,6 +1958,7 @@ class FusionNavbarCardEditor extends HTMLElement {
       { type: "expandable", flatten: true, title: t.general, icon: "mdi:cog-outline", expanded: true, schema: [
         sel("scope", ["dashboard", "dashboard_main", "view"]),
         sel("hide_header", ["never", "always", "mobile", "desktop"]),
+        sel("hide_sidebar", ["never", "always", "mobile", "desktop"]),
         { type: "grid", name: "", schema: [
           { name: "auto_views", selector: { boolean: {} } },
           { name: "subview_back", selector: { boolean: {} } },

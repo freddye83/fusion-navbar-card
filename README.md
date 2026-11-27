@@ -1,4 +1,4 @@
-# 🧭 Fusion Navbar Card — v1.5.1
+# 🧭 Fusion Navbar Card — v1.6.0
 
 🇫🇷 Français · [🇬🇧 English](README.en.md) · [Changelog](CHANGELOG.md)
 
@@ -45,7 +45,7 @@ Barre de navigation qui remplace le header de Home Assistant. Elle reprend le me
 ### Manuelle
 1. Copie `fusion-navbar-card.js` dans `/config/www/fusion-navbar-card/` (via Samba, File editor ou Studio Code Server). Crée le dossier s'il n'existe pas.
 2. **Paramètres → Tableaux de bord → ⋮ → Ressources → Ajouter une ressource**
-   - URL : `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.5.1`
+   - URL : `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.6.0`
    - Type : **Module JavaScript**
 3. Recharge la page avec Ctrl + F5. Dans l'application mobile : Paramètres de l'appli → Débogage → Vider le cache du frontend.
 4. À chaque mise à jour : remplace le fichier et incrémente `?v=` dans l'URL de la ressource.
@@ -57,6 +57,7 @@ Barre de navigation qui remplace le header de Home Assistant. Elle reprend le me
 |---|---|---|
 | `scope` | `dashboard` (toutes les vues), `dashboard_main` (toutes les vues sauf les sous-vues : sur une sous-vue, la barre disparaît et le header natif revient, avec sa flèche retour), `view` (cette vue) | `dashboard` |
 | `hide_header` | `never`, `always`, `mobile`, `desktop` | `never` |
+| `hide_sidebar` | masque la sidebar native de HA : `never`, `always`, `mobile`, `desktop` | `never` |
 | `auto_views` | génère les onglets depuis les vues | `false` |
 | `subview_back` | bouton Retour sur les sous-vues | `true` |
 | `auto_padding` | marge automatique du contenu | `true` |
@@ -383,6 +384,29 @@ from: mon-dashboard
 | `minimal` | Sans fond ni bordure, onglet actif souligné |
 
 Le neumorphisme utilise `--primary-background-color` du thème : la barre se confond avec le fond et le relief est calculé automatiquement, en clair comme en sombre. Si ton fond est une image ou un dégradé, fixe `neu_color` (ex. `"#e0e5ec"`). Pour un réglage fin, tu peux surcharger `--fnb-neu-light`, `--fnb-neu-dark` et `--fnb-neu-blur` dans `styles` (`:host { … }`).
+
+## Remplacer kiosk-mode (`hide_header` + `hide_sidebar`)
+La carte peut masquer le **header** et la **sidebar native** de HA, sans kiosk-mode ni card-mod :
+```yaml
+type: custom:fusion-navbar-card
+hide_header: always
+hide_sidebar: always
+routes:
+  # …
+  - kind: menu        # affiche la sidebar à la demande
+    icon: mdi:menu
+    label: Menu
+  - kind: edit        # mode édition, header et sidebar reviennent
+    icon: mdi:pencil
+    label: Modifier
+    admin_only: true
+```
+- Le masquage ne s'applique que sur les tableaux de bord qui ont la barre, et **seulement quand la barre est affichée** (une condition de visibilité fausse rend header et sidebar).
+- En **mode édition**, le header et la sidebar reviennent automatiquement, sans rechargement ni `?disable_km`.
+- Le bouton **Menu** de la barre (`kind: menu`) affiche la sidebar ; un 2ᵉ appui ou un changement de page la masque à nouveau. Le bouton menu natif et le glissement depuis le bord de l'application mobile sont bloqués.
+- Sur la page Paramètres ou tout autre panneau sans barre, la sidebar est visible normalement.
+
+Si tu utilisais kiosk-mode seulement pour ça, retire sa configuration (`kiosk_mode:` du tableau de bord) ou sa ressource, puis recharge la page.
 
 ## Bouton d'édition
 `kind: edit` ouvre le mode édition **sur la vue courante** et n'est jamais affiché comme sélectionné. Avec `disable_kiosk_mode: true`, il ouvre `?disable_km&edit=1` en **rechargeant la page** : kiosk-mode ne lit `disable_km` qu'au chargement, et laisse alors le header visible pour enregistrer. Tout lien contenant `disable_km` recharge aussi la page. Sans cette option, il active directement le mode édition de HA.

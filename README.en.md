@@ -1,4 +1,4 @@
-# 🧭 Fusion Navbar Card — v1.5.1
+# 🧭 Fusion Navbar Card — v1.6.0
 
 [🇫🇷 Français](README.md) · 🇬🇧 English · [Changelog](CHANGELOG.md)
 
@@ -43,7 +43,7 @@ Inspired by [holm-navbar-card](https://github.com/kaaribou/holm-navbar-card) (ka
 ### Manual
 1. Copy `fusion-navbar-card.js` to `/config/www/fusion-navbar-card/` (via Samba, File editor or Studio Code Server). Create the folder if needed.
 2. **Settings → Dashboards → ⋮ → Resources → Add resource**
-   - URL: `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.5.1`
+   - URL: `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.6.0`
    - Type: **JavaScript module**
 3. Reload with Ctrl + F5. In the mobile app: App settings → Debugging → Reset frontend cache.
 4. On every update: replace the file and bump `?v=` in the resource URL.
@@ -55,6 +55,7 @@ Inspired by [holm-navbar-card](https://github.com/kaaribou/holm-navbar-card) (ka
 |---|---|---|
 | `scope` | `dashboard` (all views), `dashboard_main` (all views except subviews: on a subview the bar disappears and the native header comes back, with its back arrow), `view` (this view) | `dashboard` |
 | `hide_header` | `never`, `always`, `mobile`, `desktop` | `never` |
+| `hide_sidebar` | hides the native HA sidebar: `never`, `always`, `mobile`, `desktop` | `never` |
 | `auto_views` | generate tabs from views | `false` |
 | `subview_back` | Back button on subviews | `true` |
 | `auto_padding` | automatic content padding | `true` |
@@ -381,6 +382,29 @@ from: my-dashboard
 | `minimal` | No background or border, active tab underlined |
 
 Neumorphism uses the theme's `--primary-background-color`: the bar blends with the background and the relief is computed automatically, in light and dark. If your background is an image or a gradient, set `neu_color` (e.g. `"#e0e5ec"`). For fine-tuning, override `--fnb-neu-light`, `--fnb-neu-dark` and `--fnb-neu-blur` in `styles` (`:host { … }`).
+
+## Replacing kiosk-mode (`hide_header` + `hide_sidebar`)
+The card can hide the HA **header** and the **native sidebar**, without kiosk-mode or card-mod:
+```yaml
+type: custom:fusion-navbar-card
+hide_header: always
+hide_sidebar: always
+routes:
+  # …
+  - kind: menu        # shows the sidebar on demand
+    icon: mdi:menu
+    label: Menu
+  - kind: edit        # edit mode, header and sidebar come back
+    icon: mdi:pencil
+    label: Edit
+    admin_only: true
+```
+- Hiding only applies on dashboards that have the bar, and **only while the bar is shown** (a false visibility condition gives the header and sidebar back).
+- In **edit mode**, the header and sidebar come back automatically, without reload or `?disable_km`.
+- The bar's **Menu** button (`kind: menu`) shows the sidebar; a 2nd press or a page change hides it again. The native menu button and the edge swipe of the mobile app are blocked.
+- On Settings or any other panel without the bar, the sidebar is shown normally.
+
+If you only used kiosk-mode for this, remove its configuration (the dashboard's `kiosk_mode:`) or its resource, then reload.
 
 ## Edit button
 `kind: edit` opens edit mode **on the current view** and is never shown as selected. With `disable_kiosk_mode: true`, it opens `?disable_km&edit=1` by **reloading the page**: kiosk-mode only reads `disable_km` on page load, and then keeps the header visible so you can save. Any link containing `disable_km` also reloads the page. Without this option, it switches HA to edit mode directly.

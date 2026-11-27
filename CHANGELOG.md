@@ -4,6 +4,9 @@
 
 ## Français
 
+### 1.6.0
+- Nouvelle option `hide_sidebar` (`never`, `always`, `mobile`, `desktop`) : masque la sidebar native de HA, comme kiosk-mode. Elle revient en mode édition ; le bouton Menu de la barre l'affiche à la demande ; le bouton menu natif et le glissement de l'application sont bloqués.
+
 ### 1.5.1
 - Une tuile reliée à une entité, sans icône définie, prend l'icône par défaut de l'entité (domaine, classe, état).
 - README : section détaillée sur les sous-menus, avec 8 exemples, et explication des options YAML uniquement.
@@ -46,6 +49,9 @@
 - Première version.
 
 ## English
+
+### 1.6.0
+- New `hide_sidebar` option (`never`, `always`, `mobile`, `desktop`): hides the native HA sidebar, like kiosk-mode. It comes back in edit mode; the bar's Menu button shows it on demand; the native menu button and the app swipe are blocked.
 
 ### 1.5.1
 - A tile linked to an entity with no icon set uses the entity's default icon (domain, class, state).
