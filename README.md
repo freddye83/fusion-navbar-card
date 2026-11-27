@@ -1,4 +1,6 @@
-# 🧭 Fusion Navbar Card — v1.4.0
+# 🧭 Fusion Navbar Card — v1.5.0
+
+🇫🇷 Français · [🇬🇧 English](README.en.md) · [Changelog](CHANGELOG.md)
 
 Barre de navigation pour Home Assistant qui **remplace le header** : onglets, sous-menus, pastilles, états d'entités, barre latérale, animations. Une seule carte par tableau de bord.
 
@@ -11,7 +13,7 @@ Barre de navigation qui remplace le header de Home Assistant. Elle reprend le me
 | holm : il faut copier la carte dans **chaque vue**, et `navbar_id` est fragile | **Une seule carte** par tableau de bord : elle s'affiche sur toutes les vues, même si la page est rechargée directement sur une autre vue |
 | holm : la barre disparaît quand on change de tableau de bord (issue #7) | La barre est remontée à chaque changement d'URL, dans le tableau de bord courant |
 | holm : la barre est centrée sur l'écran et pas sur la zone de contenu (issue #11), sans réglage de largeur | Centrage sur la **zone de contenu** (la sidebar est prise en compte), largeur `auto` / `full` / `fixed`, alignement réglable |
-| holm : couleurs de verre imposées | **Thème HA** par défaut (fond, bordure, rayon et ombre de carte du thème, y compris le thème propre à une vue). Verre dépoli en option |
+| holm : couleurs de verre imposées | **Thème HA** par défaut (fond, bordure, rayon et ombre de carte du thème, y compris le thème propre à une vue). Verre poli en option |
 | navbar-card : il faut card-mod pour masquer le header, et `top: 64px` est codé en dur pour une 2ᵉ barre | `hide_header` est intégré. Les barres s'empilent automatiquement sous le header ou sous une autre barre |
 | navbar-card : templates JS lourds `[[[ ]]]` pour changer d'icône selon un état | Déclaratif : `entity` + `active_icon` / `active_color`. Templates **Jinja natifs** HA si besoin |
 | navbar-card : éditeur cassé par les changements du frontend HA (ha-combo-box) | L'éditeur n'utilise que `ha-form` et des sélecteurs standards |
@@ -43,7 +45,7 @@ Barre de navigation qui remplace le header de Home Assistant. Elle reprend le me
 ### Manuelle
 1. Copie `fusion-navbar-card.js` dans `/config/www/fusion-navbar-card/` (via Samba, File editor ou Studio Code Server). Crée le dossier s'il n'existe pas.
 2. **Paramètres → Tableaux de bord → ⋮ → Ressources → Ajouter une ressource**
-   - URL : `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.4.0`
+   - URL : `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.5.0`
    - Type : **Module JavaScript**
 3. Recharge la page avec Ctrl + F5. Dans l'application mobile : Paramètres de l'appli → Débogage → Vider le cache du frontend.
 4. À chaque mise à jour : remplace le fichier et incrémente `?v=` dans l'URL de la ressource.
@@ -87,6 +89,15 @@ Barre de navigation qui remplace le header de Home Assistant. Elle reprend le me
 `label`, `icon`, `color`, `url`, `hidden`, `selected` et `badge.template` acceptent un template Jinja (`{{ … }}`).
 
 Comportement : un appui suit `tap_action`, sinon `url`, sinon ouvre le sous-menu, sinon la fiche de l'entité. Un appui long ouvre le sous-menu s'il existe, sinon `hold_action`.
+
+Dans un sous-menu, une tuile avec une `url` navigue ; une tuile avec une `entity` l'allume / l'éteint (lumière, interrupteur, volet…), lance un script / une scène ou appuie sur un bouton, sinon ouvre sa fiche ; un appui long ouvre toujours la fiche ; une tuile avec son propre `popup` ouvre un sous-niveau.
+
+## Éditeur visuel
+- **Général**, **Apparence**, **Position & comportement** : toutes les options de la barre.
+- **Couleurs** : chaque couleur (accent, couleur d'onglet, couleur si active, pastille, base du neumorphisme) se choisit dans les couleurs du thème **ou** avec la pipette 🎨 pour une couleur personnalisée ; ✕ efface.
+- **Onglets** : ajout (onglet, menu, recherche, Assist, modifier), déplacement ↑↓, duplication, suppression. Une pastille « Sous-menu · n » indique les onglets qui ont des tuiles.
+- **Sous-menus** : dans un onglet déplié, le cadre **Sous-menu** liste ses tuiles. Boutons **Tuile entité** (allume / éteint d'un appui), **Tuile lien** (ouvre une vue) et **Dossier** (ouvre un sous-niveau, jusqu'à 3 niveaux). Chaque tuile se déplie et se règle comme un onglet.
+- Interface en français ou en anglais selon la langue de ton profil HA.
 
 ## Exemples
 
@@ -168,9 +179,9 @@ type: custom:fusion-navbar-card
 from: mon-dashboard
 ```
 
-## Limites connues (v1.0.0)
+## Limites connues
 - Les boutons **Recherche** et **Assist** passent par des événements internes du frontend HA. Ils marchent sur les versions actuelles, mais une évolution du frontend peut les casser.
-- Les cartes dans un sous-menu (`popup_cards`) se configurent en YAML uniquement.
+- Les cartes Lovelace dans un sous-menu (`popup_cards`) se configurent en YAML uniquement (les tuiles se gèrent dans l'éditeur visuel).
 - Pas de mini-lecteur Music Assistant (fonction propre à HOLM Music Card).
 
 ## Styles
@@ -201,15 +212,6 @@ Sur ordinateur, la barre prend la place d'une sidebar façon HA : pleine hauteur
 - Le sous-menu s'ouvre en ressort depuis l'onglet, les tuiles arrivent en cascade, et les niveaux glissent à gauche ou à droite.
 - La barre latérale s'élargit ou se réduit en douceur.
 - Les états d'un sous-menu ouvert se mettent à jour sans rejouer les animations.
-
-## Historique
-- **1.4.0** — Nouvelle portée `dashboard_main` : « Toutes les vues sauf les sous-vues ». Elle s'applique aussi à une barre reprise avec `from`.
-- **1.3.1** — Correctif kiosk-mode : un lien contenant `disable_km` recharge la page, sinon kiosk-mode gardait le header masqué en édition. `glass_tone: auto` détecte un thème sombre d'après ses couleurs (ex. un thème sombre choisi alors que HA est en mode clair). Une couleur « aucune » (`none`) choisie dans l'éditeur est ignorée.
-- **1.3.0** — Option `bubble_width` / `bubble_width_px`. Style « Verre poli » : meilleur contraste de l'onglet sélectionné en teinte sombre et claire, icônes des tuiles actives contrastées automatiquement. La bulle s'affiche aussi avec `animation: none`, sans transition.
-- **1.2.1** — Correctif : en barre latérale repliée, les icônes étaient coupées avec `shape: pill` ou les styles neumorphisme. La barre latérale reprend maintenant les effets de chaque style (verre, neumorphisme, plein, contour, minimal), et la bulle suit la largeur pendant le repli.
-- **1.2.0** — Style `glass` refait d'après le code de holm-navbar-card (`glass_tone`). Nouvelle position `sidebar_left` / `sidebar_right` façon sidebar HA. Animations de translation (`animation`). `kind: edit` ouvre l'édition sur la vue courante, avec `disable_kiosk_mode`. Correctif : un lien avec des paramètres `?…` n'est plus sélectionné sur la page d'accueil.
-- **1.1.0** — 5 nouveaux styles : neumorphisme (relief), neumorphisme (creusé), plein, contour, minimal. Options `neu_color` et `neu_depth`.
-- **1.0.0** — Première version.
 
 ## Licence
 MIT

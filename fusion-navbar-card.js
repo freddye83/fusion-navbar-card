@@ -4,7 +4,7 @@
  * Remplace le header natif : onglets, sous-menus, pastilles, états d'entités.
  * Licence MIT.
  */
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 const CARD_TAG = "fusion-navbar-card";
 const BAR_TAG = "fusion-navbar-bar";
 const EDITOR_TAG = "fusion-navbar-card-editor";
@@ -277,6 +277,12 @@ function hasPopup(r) {
   return (Array.isArray(r.popup) && r.popup.length > 0) || (Array.isArray(r.popup_cards) && r.popup_cards.length > 0);
 }
 
+const RT = {
+  fr: { back: "Retour", close: "Fermer", toggleSb: "Réduire / déployer", confirm: "Êtes-vous sûr ?", view: "Vue" },
+  en: { back: "Back", close: "Close", toggleSb: "Collapse / expand", confirm: "Are you sure?", view: "View" },
+};
+const rt = (hass) => (String(hass?.locale?.language || hass?.language || navigator.language || "fr").startsWith("fr") ? RT.fr : RT.en);
+
 function haptic(cfg, type = "light") {
   if (cfg?.haptic) fire(window, "haptic", type, { composed: false });
 }
@@ -350,7 +356,7 @@ function runAction(action, item, host, ctx) {
   const conf = action.confirmation;
   if (conf) {
     const exempt = (conf.exemptions || []).some((x) => x.user === hass.user?.id);
-    if (!exempt && !window.confirm(conf.text || "Êtes-vous sûr ?")) return false;
+    if (!exempt && !window.confirm(conf.text || rt(hass).confirm)) return false;
   }
   const entity = action.entity || item?.entity;
   switch (action.action) {
@@ -1011,12 +1017,12 @@ class FusionNavbarBar extends HTMLElement {
     const out = [];
     const view = ctx.views?.[ctx.viewIndex];
     if (cfg.subview_back && view?.subview && !this.inline) {
-      out.push({ kind: "back", icon: "mdi:arrow-left", label: hass.localize?.("ui.common.back") || "Retour", _back: view.back_path });
+      out.push({ kind: "back", icon: "mdi:arrow-left", label: hass.localize?.("ui.common.back") || rt(hass).back, _back: view.back_path });
     }
     if (cfg.auto_views) {
       (ctx.srcViews || []).forEach((v, i) => {
         if (v.subview || !viewVisibleForUser(v.visible, hass)) return;
-        out.push({ icon: v.icon || (v.title ? "" : "mdi:view-dashboard-outline"), label: v.title || v.path || `Vue ${i + 1}`, url: `/${ctx.srcDash}/${v.path ?? i}` });
+        out.push({ icon: v.icon || (v.title ? "" : "mdi:view-dashboard-outline"), label: v.title || v.path || `${rt(hass).view} ${i + 1}`, url: `/${ctx.srcDash}/${v.path ?? i}` });
       });
       if (cfg.routes.length && out.length) out.push({ kind: "sep" });
     }
@@ -1132,7 +1138,7 @@ class FusionNavbarBar extends HTMLElement {
     this._selKey = selKey;
     const title = cfg.sidebar_title || hass.panels?.[ctx.srcDash]?.title || "Home Assistant";
     const head = sb
-      ? `<div class="sb-head"><button class="ib sb-toggle" aria-label="Réduire / déployer"><ha-icon icon="${this.collapsed ? "mdi:menu" : "mdi:menu-open"}"></ha-icon></button><span class="sb-title">${esc(title)}</span></div>`
+      ? `<div class="sb-head"><button class="ib sb-toggle" aria-label="${esc(rt(hass).toggleSb)}"><ha-icon icon="${this.collapsed ? "mdi:menu" : "mdi:menu-open"}"></ha-icon></button><span class="sb-title">${esc(title)}</span></div>`
       : "";
     nav.innerHTML = head + items.map((r, i) => {
       if (r.kind === "sep") return `<span class="sep"></span>`;
@@ -1292,9 +1298,9 @@ class FusionNavbarBar extends HTMLElement {
     this.pop.innerHTML = `<div class="backdrop ${glass} ${keepBackdrop ? "still" : ""}"></div>
       <div class="panel ${glass} ${animCls} ${dir === "open" ? `open-${this.side}` : ""}" role="dialog" aria-label="${esc(lvl.title)}">
         <div class="ph">
-          ${P.stack.length > 1 ? `<button class="ib back" aria-label="Retour"><ha-icon icon="mdi:arrow-left"></ha-icon></button>` : ""}
+          ${P.stack.length > 1 ? `<button class="ib back" aria-label="${esc(rt(hass).back)}"><ha-icon icon="mdi:arrow-left"></ha-icon></button>` : ""}
           <div class="title">${crumbs.map((c, i) => (i < crumbs.length - 1 ? `<span class="crumb">${c} › </span>` : c)).join("")}</div>
-          <button class="ib close" aria-label="Fermer"><ha-icon icon="mdi:close"></ha-icon></button>
+          <button class="ib close" aria-label="${esc(rt(hass).close)}"><ha-icon icon="mdi:close"></ha-icon></button>
         </div>
         ${cardsTop ? `<div class="cards"></div>` : ""}
         ${tiles ? `<div class="tiles lvl-${dir}">${tiles}</div>` : ""}
@@ -1613,8 +1619,8 @@ class FusionNavbarCard extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._preview = false; }
 
   setConfig(config) {
-    if (!config || typeof config !== "object") throw new Error("Configuration invalide");
-    if (config.routes !== undefined && !Array.isArray(config.routes)) throw new Error("« routes » doit être une liste");
+    if (!config || typeof config !== "object") throw new Error("Invalid configuration / Configuration invalide");
+    if (config.routes !== undefined && !Array.isArray(config.routes)) throw new Error("\"routes\" must be a list / « routes » doit être une liste");
     this._config = config;
     Ctl.start();
     Ctl.notifyConfig(config);
@@ -1690,46 +1696,111 @@ customElements.get(CARD_TAG) || customElements.define(CARD_TAG, FusionNavbarCard
 
 const I18N = {
   fr: {
-    general: "Général", appearance: "Apparence", position: "Position & comportement", routes: "Onglets",
+    general: "Général", appearance: "Apparence", colors: "Couleurs", position: "Position & comportement", routes: "Onglets",
     scope: "Portée", from: "Reprendre la barre du tableau de bord", from_id: "Identifiant de la barre source", id: "Identifiant de cette barre",
     hide_header: "Masquer le header natif", auto_views: "Générer les onglets depuis les vues", subview_back: "Bouton retour sur les sous-vues",
     auto_padding: "Marge automatique du contenu", hide_in_edit: "Masquer la barre en mode édition",
     style: "Style", shape: "Forme", size: "Taille", labels: "Libellés", desktop_labels: "Libellés (ordinateur)", accent: "Couleur d'accent",
-    bubble_width: "Largeur des bulles", bubble_width_px: "Largeur des bulles (px)", glass_tone: "Teinte du verre", animation: "Animations", sidebar_title: "Titre de la barre latérale", sidebar_width: "Largeur de la barre latérale",
-    sidebar_collapsed: "Barre latérale réduite par défaut", disable_kiosk_mode: "Désactiver kiosk-mode pendant l'édition",
-    neu_color: "Couleur de base (neumorphisme)", neu_depth: "Profondeur du relief", width: "Largeur", width_px: "Largeur fixe (px)", align: "Alignement", panel_width: "Largeur des sous-menus", styles: "CSS personnalisé",
+    bubble_width: "Largeur des bulles", bubble_width_px: "Largeur des bulles (px)", glass_tone: "Teinte du verre", animation: "Animations",
+    sidebar_title: "Titre de la barre latérale", sidebar_width: "Largeur de la barre latérale", sidebar_collapsed: "Barre latérale réduite par défaut",
+    disable_kiosk_mode: "Désactiver kiosk-mode pendant l'édition",
+    neu_color: "Couleur de base (neumorphisme)", neu_depth: "Profondeur du relief", width: "Largeur", width_px: "Largeur fixe (px)", align: "Alignement",
+    panel_width: "Largeur des sous-menus", styles: "CSS personnalisé",
     mobile_position: "Position (mobile)", mobile_style: "Style (mobile)", desktop_position: "Position (ordinateur)", breakpoint: "Seuil mobile / ordinateur (px)",
     auto_hide: "Masquer au défilement (mobile)", haptic: "Retour haptique",
     kind: "Type", label: "Libellé", icon: "Icône", url: "Vue / lien", color: "Couleur", image: "Image (au lieu de l'icône)",
-    entity: "Entité d'état", active_icon: "Icône si active", active_color: "Couleur si active", active_state: "États considérés actifs (optionnel)",
-    stateSection: "État d'une entité", badge: "Pastille", entities: "Compter les entités actives", template: "Template (Jinja)",
-    actions: "Actions", tap_action: "Appui", hold_action: "Appui long", double_tap_action: "Double appui", access: "Accès",
+    entity: "Entité", active_icon: "Icône si active", active_color: "Couleur si active", active_state: "États considérés actifs (optionnel)",
+    stateSection: "État d'une entité", badge: "Pastille", badge_color: "Couleur de la pastille", entities: "Compter les entités actives", template: "Template (Jinja)",
+    actions: "Actions", tap_action: "Appui", hold_action: "Appui long", double_tap_action: "Double appui",
     admin_only: "Administrateurs uniquement", show_state: "Afficher l'état", search_mode: "Mode de recherche",
-    add: "Onglet", addTile: "Tuile de sous-menu", sub: "Sous-menu", noRoutes: "Aucun onglet. Ajoute-en un, ou active « Générer les onglets depuis les vues ».",
-    cardsNote: "Cartes dans un sous-menu : clé popup_cards en YAML.",
+    customColor: "Couleur personnalisée", reset: "Effacer",
+    add: "Onglet", sub: "Sous-menu", subEmpty: "Aucune tuile. Un sous-menu s'ouvre par un appui long sur l'onglet (ou par un appui court si l'onglet n'a pas de lien).",
+    subHelp: "Appui long sur l'onglet pour ouvrir (appui court si l'onglet n'a pas de lien). Une tuile avec entité s'allume / s'éteint d'un appui ; une tuile « Dossier » ouvre un sous-niveau.",
+    tiles: "tuile(s)", addTileEntity: "Tuile entité", addTileLink: "Tuile lien", addTileFolder: "Dossier (sous-niveau)",
+    noRoutes: "Aucun onglet. Ajoute-en un, ou active « Générer les onglets depuis les vues ».",
+    cardsNote: "Cartes Lovelace dans un sous-menu : clé popup_cards en YAML.",
+    up: "Monter", down: "Descendre", dup: "Dupliquer", del: "Supprimer",
+    o: {
+      scope: { dashboard: "Toutes les vues du tableau de bord", dashboard_main: "Toutes les vues sauf les sous-vues", view: "Cette vue uniquement (barre secondaire)" },
+      hide_header: { never: "Jamais", always: "Toujours", mobile: "Sur mobile", desktop: "Sur ordinateur" },
+      style: { theme: "Thème HA", glass: "Verre poli", neumorphism: "Neumorphisme (relief)", neumorphism_flat: "Neumorphisme (creusé)", solid: "Plein (couleur d'accent)", outline: "Contour", minimal: "Minimal" },
+      shape: { rounded: "Arrondie (thème)", pill: "Pilule", square: "Carrée" },
+      size: { small: "Petite", normal: "Normale", large: "Grande", xlarge: "Très grande" },
+      labels: { active: "Onglet actif", all: "Tous", none: "Aucun" },
+      desktop_labels: { "": "Comme mobile", active: "Onglet actif", all: "Tous", none: "Aucun" },
+      width: { auto: "Automatique (contenu)", full: "Pleine largeur", fixed: "Fixe" },
+      align: { center: "Centrée sur le contenu", start: "Début", end: "Fin" },
+      glass_tone: { auto: "Auto (d'après le thème)", dark: "Sombre", light: "Clair" },
+      bubble_width: { auto: "Automatique (autour de l'icône)", item: "Onglet entier", custom: "Personnalisée" },
+      animation: { spring: "Ressort (bulle qui glisse)", smooth: "Fluide", none: "Aucune" },
+      panel_width: { narrow: "Étroite", normal: "Normale", large: "Large", xlarge: "Très large", full: "Plein écran" },
+      mobile_position: { bottom: "En bas", top: "En haut" },
+      mobile_style: { floating: "Flottante", docked: "Ancrée" },
+      desktop_position: { bottom: "En bas", top: "En haut", left: "À gauche (flottante)", right: "À droite (flottante)", sidebar_left: "Barre latérale gauche (façon HA)", sidebar_right: "Barre latérale droite (façon HA)", hidden: "Masquée" },
+      kind: { link: "Vue / lien / sous-menu", menu: "Menu latéral HA", search: "Recherche", assist: "Assist", edit: "Modifier le tableau de bord", back: "Retour" },
+      search_mode: { entity: "Entités", command: "Commandes", device: "Appareils" },
+    },
+    tpl: { menu: "Menu", search: "Recherche", assist: "Assist", edit: "Modifier" },
   },
   en: {
-    general: "General", appearance: "Appearance", position: "Position & behaviour", routes: "Tabs",
+    general: "General", appearance: "Appearance", colors: "Colors", position: "Position & behaviour", routes: "Tabs",
     scope: "Scope", from: "Reuse the bar of dashboard", from_id: "Source bar id", id: "This bar id",
     hide_header: "Hide native header", auto_views: "Generate tabs from views", subview_back: "Back button on subviews",
     auto_padding: "Automatic content padding", hide_in_edit: "Hide bar in edit mode",
     style: "Style", shape: "Shape", size: "Size", labels: "Labels", desktop_labels: "Labels (desktop)", accent: "Accent color",
-    bubble_width: "Bubble width", bubble_width_px: "Bubble width (px)", glass_tone: "Glass tint", animation: "Animations", sidebar_title: "Sidebar title", sidebar_width: "Sidebar width",
-    sidebar_collapsed: "Sidebar collapsed by default", disable_kiosk_mode: "Disable kiosk-mode while editing",
-    neu_color: "Base color (neumorphism)", neu_depth: "Relief depth", width: "Width", width_px: "Fixed width (px)", align: "Alignment", panel_width: "Sub-menu width", styles: "Custom CSS",
+    bubble_width: "Bubble width", bubble_width_px: "Bubble width (px)", glass_tone: "Glass tint", animation: "Animations",
+    sidebar_title: "Sidebar title", sidebar_width: "Sidebar width", sidebar_collapsed: "Sidebar collapsed by default",
+    disable_kiosk_mode: "Disable kiosk-mode while editing",
+    neu_color: "Base color (neumorphism)", neu_depth: "Relief depth", width: "Width", width_px: "Fixed width (px)", align: "Alignment",
+    panel_width: "Sub-menu width", styles: "Custom CSS",
     mobile_position: "Position (mobile)", mobile_style: "Style (mobile)", desktop_position: "Position (desktop)", breakpoint: "Mobile / desktop breakpoint (px)",
     auto_hide: "Hide on scroll (mobile)", haptic: "Haptic feedback",
     kind: "Type", label: "Label", icon: "Icon", url: "View / link", color: "Color", image: "Image (instead of icon)",
-    entity: "State entity", active_icon: "Icon when active", active_color: "Color when active", active_state: "Active states (optional)",
-    stateSection: "Entity state", badge: "Badge", entities: "Count active entities", template: "Template (Jinja)",
-    actions: "Actions", tap_action: "Tap", hold_action: "Hold", double_tap_action: "Double tap", access: "Access",
+    entity: "Entity", active_icon: "Icon when active", active_color: "Color when active", active_state: "Active states (optional)",
+    stateSection: "Entity state", badge: "Badge", badge_color: "Badge color", entities: "Count active entities", template: "Template (Jinja)",
+    actions: "Actions", tap_action: "Tap", hold_action: "Hold", double_tap_action: "Double tap",
     admin_only: "Admins only", show_state: "Show state", search_mode: "Search mode",
-    add: "Tab", addTile: "Sub-menu tile", sub: "Sub-menu", noRoutes: "No tabs. Add one, or enable “Generate tabs from views”.",
-    cardsNote: "Cards in a sub-menu: popup_cards key in YAML.",
+    customColor: "Custom color", reset: "Clear",
+    add: "Tab", sub: "Sub-menu", subEmpty: "No tiles. A sub-menu opens with a long press on the tab (or a short press if the tab has no link).",
+    subHelp: "Long press the tab to open (short press if the tab has no link). An entity tile toggles on tap; a “Folder” tile opens a sub-level.",
+    tiles: "tile(s)", addTileEntity: "Entity tile", addTileLink: "Link tile", addTileFolder: "Folder (sub-level)",
+    noRoutes: "No tabs. Add one, or enable “Generate tabs from views”.",
+    cardsNote: "Lovelace cards in a sub-menu: popup_cards key in YAML.",
+    up: "Move up", down: "Move down", dup: "Duplicate", del: "Delete",
+    o: {
+      scope: { dashboard: "All views of the dashboard", dashboard_main: "All views except subviews", view: "This view only (secondary bar)" },
+      hide_header: { never: "Never", always: "Always", mobile: "On mobile", desktop: "On desktop" },
+      style: { theme: "HA theme", glass: "Polished glass", neumorphism: "Neumorphism (raised)", neumorphism_flat: "Neumorphism (inset)", solid: "Solid (accent color)", outline: "Outline", minimal: "Minimal" },
+      shape: { rounded: "Rounded (theme)", pill: "Pill", square: "Square" },
+      size: { small: "Small", normal: "Normal", large: "Large", xlarge: "Extra large" },
+      labels: { active: "Active tab", all: "All", none: "None" },
+      desktop_labels: { "": "Same as mobile", active: "Active tab", all: "All", none: "None" },
+      width: { auto: "Automatic (content)", full: "Full width", fixed: "Fixed" },
+      align: { center: "Centered on content", start: "Start", end: "End" },
+      glass_tone: { auto: "Auto (from theme)", dark: "Dark", light: "Light" },
+      bubble_width: { auto: "Automatic (around the icon)", item: "Whole tab", custom: "Custom" },
+      animation: { spring: "Spring (sliding bubble)", smooth: "Smooth", none: "None" },
+      panel_width: { narrow: "Narrow", normal: "Normal", large: "Large", xlarge: "Extra large", full: "Full screen" },
+      mobile_position: { bottom: "Bottom", top: "Top" },
+      mobile_style: { floating: "Floating", docked: "Docked" },
+      desktop_position: { bottom: "Bottom", top: "Top", left: "Left (floating)", right: "Right (floating)", sidebar_left: "Left sidebar (HA style)", sidebar_right: "Right sidebar (HA style)", hidden: "Hidden" },
+      kind: { link: "View / link / sub-menu", menu: "HA sidebar menu", search: "Search", assist: "Assist", edit: "Edit dashboard", back: "Back" },
+      search_mode: { entity: "Entities", command: "Commands", device: "Devices" },
+    },
+    tpl: { menu: "Menu", search: "Search", assist: "Assist", edit: "Edit" },
   },
 };
 
-const opt = (pairs) => pairs.map(([value, label]) => ({ value, label }));
+function toHex(v) {
+  const s = String(v || "").trim();
+  if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
+  if (/^#[0-9a-f]{3}$/i.test(s)) return "#" + s.slice(1).split("").map((c) => c + c).join("").toLowerCase();
+  const m = s.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/i);
+  if (m) return "#" + [m[1], m[2], m[3]].map((n) => Math.max(0, Math.min(255, +n)).toString(16).padStart(2, "0")).join("");
+  return "";
+}
+
+const ROUTE_COLOR_KEYS = ["color", "active_color"];
 
 class FusionNavbarCardEditor extends HTMLElement {
   constructor() { super(); this.attachShadow({ mode: "open" }); this._open = new Set(); }
@@ -1738,6 +1809,8 @@ class FusionNavbarCardEditor extends HTMLElement {
     const l = String(this._hass?.locale?.language || this._hass?.language || "fr");
     return l.startsWith("fr") ? I18N.fr : I18N.en;
   }
+
+  _opts(name, keys) { const o = this._t.o[name]; return keys.map((k) => ({ value: k, label: o[k] ?? k })); }
 
   setConfig(config) {
     const s = JSON.stringify(config);
@@ -1751,7 +1824,7 @@ class FusionNavbarCardEditor extends HTMLElement {
   set hass(h) {
     const first = !this._hass;
     this._hass = h;
-    this.shadowRoot.querySelectorAll("ha-form").forEach((f) => (f.hass = h));
+    this.shadowRoot.querySelectorAll("ha-form, ha-selector").forEach((f) => (f.hass = h));
     if (first) this._build();
   }
 
@@ -1768,15 +1841,54 @@ class FusionNavbarCardEditor extends HTMLElement {
     fire(this, "config-changed", { config: cfg });
   }
 
+  /* Champ couleur : sélecteur HA (couleurs du thème) + pipette pour une couleur personnalisée */
+  _colorField(label, value, onChange) {
+    const t = this._t;
+    const wrap = document.createElement("div");
+    wrap.className = "cf";
+    const sel = document.createElement("ha-selector");
+    sel.hass = this._hass;
+    sel.selector = { ui_color: { include_none: true } };
+    sel.label = label;
+    sel.value = value || "";
+    const pickWrap = document.createElement("label");
+    pickWrap.className = "pick";
+    pickWrap.title = t.customColor;
+    const pick = document.createElement("input");
+    pick.type = "color";
+    pick.value = toHex(cssColor(value) && value) || "#26c6da";
+    const sw = document.createElement("span");
+    sw.className = "sw";
+    const paint = (v) => { sw.style.background = cssColor(v) || "transparent"; sw.classList.toggle("empty", !cssColor(v)); };
+    paint(value);
+    pickWrap.append(sw, pick);
+    const clear = document.createElement("button");
+    clear.className = "b";
+    clear.title = t.reset;
+    clear.innerHTML = `<ha-icon icon="mdi:close"></ha-icon>`;
+    sel.addEventListener("value-changed", (e) => {
+      e.stopPropagation();
+      const v = e.detail.value || "";
+      const hx = toHex(v); if (hx) pick.value = hx;
+      paint(v); onChange(v);
+    });
+    pick.addEventListener("input", () => { sel.value = pick.value; paint(pick.value); });
+    pick.addEventListener("change", () => { sel.value = pick.value; paint(pick.value); onChange(pick.value); });
+    clear.addEventListener("click", () => { sel.value = ""; paint(""); onChange(""); });
+    wrap.append(sel, pickWrap, clear);
+    return wrap;
+  }
+
   _globalSchema() {
     const t = this._t;
     const dashOptions = Object.values(this._hass?.panels || {})
       .filter((p) => p.component_name === "lovelace")
       .map((p) => ({ value: p.url_path, label: p.title ? `${p.title} (${p.url_path})` : p.url_path }));
+    const sel = (name, keys) => ({ name, selector: { select: { mode: "dropdown", options: this._opts(name, keys) } } });
     return [
       { type: "expandable", flatten: true, title: t.general, icon: "mdi:cog-outline", expanded: true, schema: [
-        { name: "scope", selector: { select: { mode: "dropdown", options: opt([["dashboard", "Toutes les vues du tableau de bord"], ["dashboard_main", "Toutes les vues sauf les sous-vues"], ["view", "Cette vue uniquement (barre secondaire)"]]) } } },
-        { name: "hide_header", selector: { select: { mode: "dropdown", options: opt([["never", "Jamais"], ["always", "Toujours"], ["mobile", "Sur mobile"], ["desktop", "Sur ordinateur"]]) } } },
+        sel("scope", ["dashboard", "dashboard_main", "view"]),
+        sel("hide_header", ["never", "always", "mobile", "desktop"]),
         { type: "grid", name: "", schema: [
           { name: "auto_views", selector: { boolean: {} } },
           { name: "subview_back", selector: { boolean: {} } },
@@ -1788,30 +1900,28 @@ class FusionNavbarCardEditor extends HTMLElement {
       ] },
       { type: "expandable", flatten: true, title: t.appearance, icon: "mdi:palette-outline", schema: [
         { type: "grid", name: "", schema: [
-          { name: "style", selector: { select: { mode: "dropdown", options: opt([["theme", "Thème HA"], ["glass", "Verre poli"], ["neumorphism", "Neumorphisme (relief)"], ["neumorphism_flat", "Neumorphisme (creusé)"], ["solid", "Plein (couleur d'accent)"], ["outline", "Contour"], ["minimal", "Minimal"]]) } } },
-          { name: "shape", selector: { select: { mode: "dropdown", options: opt([["rounded", "Arrondie (thème)"], ["pill", "Pilule"], ["square", "Carrée"]]) } } },
-          { name: "size", selector: { select: { mode: "dropdown", options: opt([["small", "Petite"], ["normal", "Normale"], ["large", "Grande"], ["xlarge", "Très grande"]]) } } },
-          { name: "accent", selector: { ui_color: { include_none: true } } },
-          { name: "labels", selector: { select: { mode: "dropdown", options: opt([["active", "Onglet actif"], ["all", "Tous"], ["none", "Aucun"]]) } } },
-          { name: "desktop_labels", selector: { select: { mode: "dropdown", options: opt([["", "Comme mobile"], ["active", "Onglet actif"], ["all", "Tous"], ["none", "Aucun"]]) } } },
-          { name: "width", selector: { select: { mode: "dropdown", options: opt([["auto", "Automatique (contenu)"], ["full", "Pleine largeur"], ["fixed", "Fixe"]]) } } },
+          sel("style", ["theme", "glass", "neumorphism", "neumorphism_flat", "solid", "outline", "minimal"]),
+          sel("shape", ["rounded", "pill", "square"]),
+          sel("size", ["small", "normal", "large", "xlarge"]),
+          sel("glass_tone", ["auto", "dark", "light"]),
+          sel("labels", ["active", "all", "none"]),
+          sel("desktop_labels", ["", "active", "all", "none"]),
+          sel("width", ["auto", "full", "fixed"]),
           { name: "width_px", selector: { number: { min: 200, max: 2000, step: 10, mode: "box", unit_of_measurement: "px" } } },
-          { name: "align", selector: { select: { mode: "dropdown", options: opt([["center", "Centrée sur le contenu"], ["start", "Début"], ["end", "Fin"]]) } } },
-          { name: "glass_tone", selector: { select: { mode: "dropdown", options: opt([["auto", "Auto (mode clair / sombre HA)"], ["dark", "Sombre"], ["light", "Clair"]]) } } },
-          { name: "bubble_width", selector: { select: { mode: "dropdown", options: opt([["auto", "Automatique (autour de l'icône)"], ["item", "Onglet entier"], ["custom", "Personnalisée"]]) } } },
+          sel("align", ["center", "start", "end"]),
+          sel("animation", ["spring", "smooth", "none"]),
+          sel("bubble_width", ["auto", "item", "custom"]),
           { name: "bubble_width_px", selector: { number: { min: 8, max: 400, step: 2, mode: "box", unit_of_measurement: "px" } } },
-          { name: "animation", selector: { select: { mode: "dropdown", options: opt([["spring", "Ressort (bulle qui glisse)"], ["smooth", "Fluide"], ["none", "Aucune"]]) } } },
-          { name: "neu_color", selector: { ui_color: { include_none: true } } },
           { name: "neu_depth", selector: { number: { min: 2, max: 16, step: 1, mode: "slider", unit_of_measurement: "px" } } },
-          { name: "panel_width", selector: { select: { mode: "dropdown", options: opt([["narrow", "Étroite"], ["normal", "Normale"], ["large", "Large"], ["xlarge", "Très large"], ["full", "Plein écran"]]) } } },
+          sel("panel_width", ["narrow", "normal", "large", "xlarge", "full"]),
         ] },
         { name: "styles", selector: { text: { multiline: true } } },
       ] },
       { type: "expandable", flatten: true, title: t.position, icon: "mdi:dock-bottom", schema: [
         { type: "grid", name: "", schema: [
-          { name: "mobile_position", selector: { select: { mode: "dropdown", options: opt([["bottom", "En bas"], ["top", "En haut"]]) } } },
-          { name: "mobile_style", selector: { select: { mode: "dropdown", options: opt([["floating", "Flottante"], ["docked", "Ancrée"]]) } } },
-          { name: "desktop_position", selector: { select: { mode: "dropdown", options: opt([["bottom", "En bas"], ["top", "En haut"], ["left", "À gauche (flottante)"], ["right", "À droite (flottante)"], ["sidebar_left", "Barre latérale gauche (façon HA)"], ["sidebar_right", "Barre latérale droite (façon HA)"], ["hidden", "Masquée"]]) } } },
+          sel("mobile_position", ["bottom", "top"]),
+          sel("mobile_style", ["floating", "docked"]),
+          sel("desktop_position", ["bottom", "top", "left", "right", "sidebar_left", "sidebar_right", "hidden"]),
           { name: "breakpoint", selector: { number: { min: 300, max: 2000, step: 1, mode: "box", unit_of_measurement: "px" } } },
           { name: "auto_hide", selector: { boolean: {} } },
           { name: "haptic", selector: { boolean: {} } },
@@ -1827,23 +1937,23 @@ class FusionNavbarCardEditor extends HTMLElement {
     const t = this._t;
     const top = depth === 0;
     const s = [];
-    if (top) s.push({ name: "kind", selector: { select: { mode: "dropdown", options: opt([["link", "Vue / lien / sous-menu"], ["menu", "Menu latéral HA"], ["search", "Recherche"], ["assist", "Assist"], ["edit", "Modifier le tableau de bord"], ["back", "Retour"]]) } } });
+    if (top) s.push({ name: "kind", selector: { select: { mode: "dropdown", options: this._opts("kind", ["link", "menu", "search", "assist", "edit", "back"]) } } });
     s.push({ type: "grid", name: "", schema: [{ name: "label", selector: { text: {} } }, { name: "icon", selector: { icon: {} } }] });
     if (kind === "edit") s.push({ name: "disable_kiosk_mode", selector: { boolean: {} } });
-    if (kind === "search") s.push({ name: "search_mode", selector: { select: { mode: "dropdown", options: opt([["entity", "Entités"], ["command", "Commandes"], ["device", "Appareils"]]) } } });
+    if (kind === "search") s.push({ name: "search_mode", selector: { select: { mode: "dropdown", options: this._opts("search_mode", ["entity", "command", "device"]) } } });
     if (kind === "link") {
+      if (!top) s.push({ name: "entity", selector: { entity: {} } });
       s.push({ name: "url", selector: { navigation: {} } });
-      s.push({ type: "grid", name: "", schema: [{ name: "color", selector: { ui_color: { include_none: true } } }, { name: "image", selector: { text: {} } }] });
+      s.push({ name: "image", selector: { text: {} } });
       s.push({ type: "expandable", flatten: true, title: t.stateSection, icon: "mdi:toggle-switch-outline", schema: [
-        { name: "entity", selector: { entity: {} } },
-        { type: "grid", name: "", schema: [{ name: "active_icon", selector: { icon: {} } }, { name: "active_color", selector: { ui_color: { include_none: true } } }] },
+        ...(top ? [{ name: "entity", selector: { entity: {} } }] : []),
+        { name: "active_icon", selector: { icon: {} } },
         ...(top ? [] : [{ name: "show_state", selector: { boolean: {} } }]),
       ] });
       if (top) s.push({ type: "expandable", name: "badge", title: t.badge, icon: "mdi:numeric-1-circle-outline", schema: [
         { name: "entities", selector: { entity: { multiple: true } } },
         { name: "entity", selector: { entity: {} } },
         { name: "template", selector: { template: {} } },
-        { name: "color", selector: { ui_color: { include_none: true } } },
       ] });
       s.push({ type: "expandable", flatten: true, title: t.actions, icon: "mdi:gesture-tap", schema: [
         { name: "tap_action", selector: { ui_action: {} } },
@@ -1862,18 +1972,32 @@ class FusionNavbarCardEditor extends HTMLElement {
     sr.innerHTML = `<style>
       .ver{font-size:11px;color:var(--secondary-text-color);text-align:right;margin:-4px 0 6px}
       h3{font-size:15px;font-weight:600;margin:18px 0 8px;display:flex;align-items:center;gap:6px}
+      .box{border:1px solid var(--divider-color);border-radius:10px;padding:8px 10px;margin:8px 0}
+      .box h4{margin:2px 0 8px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+      .box h4 ha-icon{--mdc-icon-size:18px;color:var(--secondary-text-color)}
       .row{border:1px solid var(--divider-color);border-radius:10px;margin:6px 0;background:var(--card-background-color)}
       .rh{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;cursor:pointer;min-height:40px}
       .rh .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
       .rh .t small{color:var(--secondary-text-color);margin-left:6px}
+      .rh .chip{font-size:11px;padding:2px 8px;border-radius:10px;background:color-mix(in srgb,var(--primary-color) 14%,transparent);color:var(--primary-color);white-space:nowrap}
       .rh ha-icon.main{--mdc-icon-size:20px;color:var(--secondary-text-color)}
-      .b{all:unset;cursor:pointer;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color)}
+      .b{all:unset;cursor:pointer;width:32px;height:32px;flex:0 0 32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color)}
       .b:hover{background:var(--secondary-background-color)}
       .b ha-icon{--mdc-icon-size:18px}
       .b[disabled]{opacity:.3;pointer-events:none}
       .body{padding:4px 10px 10px}
-      .sub{margin-top:8px;padding-left:10px;border-left:2px solid var(--divider-color)}
-      .sub .lbl{font-size:13px;font-weight:600;color:var(--secondary-text-color);margin:6px 0}
+      .cf{display:flex;align-items:center;gap:6px;margin:6px 0}
+      .cf ha-selector{flex:1;min-width:0}
+      .pick{position:relative;width:36px;height:36px;flex:0 0 36px;border-radius:50%;cursor:pointer;
+        background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);display:flex;align-items:center;justify-content:center}
+      .pick .sw{width:24px;height:24px;border-radius:50%;border:2px solid var(--card-background-color);box-sizing:border-box}
+      .pick .sw.empty{background:repeating-conic-gradient(#bbb 0 25%,#fff 0 50%) 50%/10px 10px !important}
+      .pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;border:0;padding:0}
+      .sub{margin-top:10px;border:1px dashed color-mix(in srgb,var(--primary-color) 45%,var(--divider-color));border-radius:10px;padding:8px 10px;
+        background:color-mix(in srgb,var(--primary-color) 4%,transparent)}
+      .sub .lbl{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;margin:2px 0 4px}
+      .sub .lbl ha-icon{--mdc-icon-size:18px;color:var(--primary-color)}
+      .sub .help{font-size:12px;color:var(--secondary-text-color);margin:0 0 6px}
       .adds{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
       .add{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border-radius:16px;font-size:13px;border:1px solid var(--divider-color);color:var(--primary-color)}
       .add:hover{background:var(--secondary-background-color)}
@@ -1882,6 +2006,7 @@ class FusionNavbarCardEditor extends HTMLElement {
     </style>
     <div class="ver">Fusion Navbar Card v${VERSION}</div>
     <ha-form class="global"></ha-form>
+    <div class="box gcolors"><h4><ha-icon icon="mdi:palette"></ha-icon>${esc(t.colors)}</h4></div>
     <h3><ha-icon icon="mdi:tab"></ha-icon>${esc(t.routes)}</h3>
     <div class="routes"></div>
     <div class="note">${esc(t.cardsNote)}</div>`;
@@ -1894,56 +2019,84 @@ class FusionNavbarCardEditor extends HTMLElement {
       ev.stopPropagation();
       const v = { ...ev.detail.value };
       delete v.routes;
-      this._config = { ...this._config, ...v, routes: this._config.routes };
+      this._config = { ...this._config, ...v, accent: this._config.accent, neu_color: this._config.neu_color, routes: this._config.routes };
+      g.data = { ...DEFAULTS, ...this._config };
       this._emit();
     });
-    this._renderList(sr.querySelector(".routes"), [], 0);
+    const gc = sr.querySelector(".gcolors");
+    for (const key of ["accent", "neu_color"]) {
+      gc.appendChild(this._colorField(t[key], this._config[key], (v) => {
+        this._config = { ...this._config, [key]: v };
+        g.data = { ...DEFAULTS, ...this._config };
+        this._emit();
+      }));
+    }
+    this._rootList = sr.querySelector(".routes");
+    this._renderList(this._rootList, [], 0);
   }
 
-  _list(path) {
+  /* Re-rendu depuis la racine (compteurs des parents à jour), en gardant les panneaux ouverts */
+  _refreshAll() { if (this._rootList) this._renderList(this._rootList, [], 0); }
+
+  /* Liste au chemin donné (routes, puis popup des onglets / tuiles) */
+  _list(path, create = false) {
     let arr = this._config.routes;
-    for (const i of path) { const r = arr[i]; if (!Array.isArray(r.popup)) r.popup = []; arr = r.popup; }
+    for (const i of path) {
+      const r = arr[i];
+      if (!r) return [];
+      if (!Array.isArray(r.popup)) { if (!create) return []; r.popup = []; }
+      arr = r.popup;
+    }
     return arr;
   }
 
   _renderList(container, path, depth) {
     const t = this._t;
-    const list = this._list(path);
+    const list = this._list(path, true);
     container.innerHTML = "";
     if (!list.length && depth === 0) container.insertAdjacentHTML("beforeend", `<div class="empty">${esc(t.noRoutes)}</div>`);
-    list.forEach((r, i) => {
+    list.forEach((r0, i) => {
       const p = [...path, i];
       const pk = p.join(".");
-      const kind = r.kind || "link";
+      const kind = r0.kind || "link";
       const row = document.createElement("div");
       row.className = "row";
       row.innerHTML = `<div class="rh">
-          <ha-icon class="main" icon="${esc(r.icon || (kind === "link" ? "mdi:link-variant" : "mdi:cog"))}"></ha-icon>
+          <ha-icon class="main ic"></ha-icon>
           <span class="t"></span>
-          <button class="b up" ${i === 0 ? "disabled" : ""} title="Monter"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
-          <button class="b down" ${i === list.length - 1 ? "disabled" : ""} title="Descendre"><ha-icon icon="mdi:arrow-down"></ha-icon></button>
-          <button class="b dup" title="Dupliquer"><ha-icon icon="mdi:content-copy"></ha-icon></button>
-          <button class="b del" title="Supprimer"><ha-icon icon="mdi:delete-outline"></ha-icon></button>
+          <span class="chip" hidden></span>
+          <button class="b up" ${i === 0 ? "disabled" : ""} title="${esc(t.up)}"><ha-icon icon="mdi:arrow-up"></ha-icon></button>
+          <button class="b down" ${i === list.length - 1 ? "disabled" : ""} title="${esc(t.down)}"><ha-icon icon="mdi:arrow-down"></ha-icon></button>
+          <button class="b dup" title="${esc(t.dup)}"><ha-icon icon="mdi:content-copy"></ha-icon></button>
+          <button class="b del" title="${esc(t.del)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>
           <ha-icon class="main chev" icon="${this._open.has(pk) ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>
         </div>`;
       const title = row.querySelector(".t");
-      const setTitle = (rr) => {
+      const chip = row.querySelector(".chip");
+      const setTitle = () => {
+        const rr = list[i];
         const k = rr.kind || "link";
-        const sub = k === "link" ? (rr.url || (hasPopup(rr) ? `${t.sub} (${(rr.popup || []).length})` : rr.entity || "")) : k;
-        title.innerHTML = `${esc(rr.label || rr.icon || "—")}<small>${esc(sub)}</small>`;
-        row.querySelector(".rh ha-icon.main").setAttribute("icon", rr.icon || (k === "link" ? "mdi:link-variant" : "mdi:cog"));
+        const st = rr.entity ? this._hass.states[rr.entity] : null;
+        const name = rr.label || st?.attributes?.friendly_name || rr.entity || rr.icon || "—";
+        const info = k === "link" ? (rr.url || (rr.entity && rr.label ? rr.entity : "")) : t.o.kind[k] || k;
+        title.innerHTML = `${esc(name)}<small>${esc(info)}</small>`;
+        row.querySelector(".ic").setAttribute("icon", rr.icon || st?.attributes?.icon || (hasPopup(rr) ? "mdi:folder-outline" : k === "link" ? (rr.entity ? "mdi:toggle-switch-outline" : "mdi:link-variant") : "mdi:cog"));
+        const n = Array.isArray(rr.popup) ? rr.popup.length : 0;
+        chip.hidden = !n;
+        chip.textContent = `${t.sub} · ${n}`;
       };
-      setTitle(r);
-      const rerender = () => { this._emit(); this._renderList(container, path, depth); };
+      setTitle();
+      const rerender = () => { this._emit(); if (depth > 0) this._refreshAll(); else this._renderList(container, path, depth); };
       row.querySelector(".rh").addEventListener("click", (e) => {
         if (e.target.closest(".b")) return;
         this._open.has(pk) ? this._open.delete(pk) : this._open.add(pk);
         this._renderList(container, path, depth);
       });
-      row.querySelector(".up").addEventListener("click", () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; this._open.clear(); rerender(); });
-      row.querySelector(".down").addEventListener("click", () => { [list[i + 1], list[i]] = [list[i], list[i + 1]]; this._open.clear(); rerender(); });
-      row.querySelector(".dup").addEventListener("click", () => { list.splice(i + 1, 0, clone(r)); this._open.clear(); rerender(); });
-      row.querySelector(".del").addEventListener("click", () => { list.splice(i, 1); this._open.clear(); rerender(); });
+      const reopen = () => { this._open = new Set([...this._open].filter((k) => !k.startsWith(path.join(".")) || k.split(".").length <= path.length)); };
+      row.querySelector(".up").addEventListener("click", () => { [list[i - 1], list[i]] = [list[i], list[i - 1]]; reopen(); rerender(); });
+      row.querySelector(".down").addEventListener("click", () => { [list[i + 1], list[i]] = [list[i], list[i + 1]]; reopen(); rerender(); });
+      row.querySelector(".dup").addEventListener("click", () => { list.splice(i + 1, 0, clone(list[i])); reopen(); rerender(); });
+      row.querySelector(".del").addEventListener("click", () => { list.splice(i, 1); reopen(); rerender(); });
 
       if (this._open.has(pk)) {
         const body = document.createElement("div");
@@ -1951,22 +2104,41 @@ class FusionNavbarCardEditor extends HTMLElement {
         const f = document.createElement("ha-form");
         f.hass = this._hass;
         f.schema = this._routeSchema(kind, depth);
-        f.data = { kind, ...r };
+        f.data = { kind, ...list[i] };
         f.computeLabel = this._label;
         f.addEventListener("value-changed", (ev) => {
           ev.stopPropagation();
+          const cur = list[i];
           const v = { ...ev.detail.value };
-          const kindChanged = (v.kind || "link") !== (list[i].kind || "link");
-          if (v.badge && !Object.values(v.badge).some((x) => x !== "" && x !== undefined && !(Array.isArray(x) && !x.length))) delete v.badge;
+          // Clés gérées hors du formulaire : on garde toujours la valeur courante
+          v.popup = cur.popup; v.popup_cards = cur.popup_cards;
+          for (const k of ROUTE_COLOR_KEYS) v[k] = cur[k];
+          if (v.badge || cur.badge) v.badge = { ...(v.badge || {}), color: cur.badge?.color };
+          const kindChanged = (v.kind || "link") !== (cur.kind || "link");
           list[i] = v;
+          f.data = { kind: v.kind || "link", ...v };
           this._emit();
-          if (kindChanged) this._renderList(container, path, depth); else setTitle(v);
+          if (kindChanged) this._renderList(container, path, depth); else setTitle();
         });
         body.appendChild(f);
+
+        if (kind === "link") {
+          const cbox = document.createElement("div");
+          cbox.className = "box";
+          cbox.innerHTML = `<h4><ha-icon icon="mdi:palette"></ha-icon>${esc(t.colors)}</h4>`;
+          const setColor = (mut) => { const nv = { ...list[i] }; mut(nv); list[i] = nv; f.data = { kind, ...nv }; this._emit(); };
+          cbox.appendChild(this._colorField(t.color, list[i].color, (v) => setColor((o) => (o.color = v))));
+          cbox.appendChild(this._colorField(t.active_color, list[i].active_color, (v) => setColor((o) => (o.active_color = v))));
+          if (depth === 0) cbox.appendChild(this._colorField(t.badge_color, list[i].badge?.color, (v) => setColor((o) => (o.badge = { ...(o.badge || {}), color: v }))));
+          body.appendChild(cbox);
+        }
+
         if (kind === "link" && depth < 2) {
           const sub = document.createElement("div");
           sub.className = "sub";
-          sub.innerHTML = `<div class="lbl">${esc(t.sub)}</div><div class="sl"></div>`;
+          const n = this._list(p).length;
+          sub.innerHTML = `<div class="lbl"><ha-icon icon="mdi:folder-open-outline"></ha-icon>${esc(t.sub)} — ${n} ${esc(t.tiles)}</div>
+            <div class="help">${esc(n ? t.subHelp : t.subEmpty)}</div><div class="sl"></div>`;
           body.appendChild(sub);
           this._renderList(sub.querySelector(".sl"), p, depth + 1);
         }
@@ -1985,18 +2157,20 @@ class FusionNavbarCardEditor extends HTMLElement {
         list.push(clone(tpl));
         this._open.add([...path, list.length - 1].join("."));
         this._emit();
-        this._renderList(container, path, depth);
+        if (depth > 0) this._refreshAll(); else this._renderList(container, path, depth);
       });
       adds.appendChild(b);
     };
     if (depth === 0) {
       mk("mdi:plus", t.add, { icon: "mdi:view-dashboard-outline", label: "", url: "" });
-      mk("mdi:menu", "Menu", { kind: "menu", icon: "mdi:menu", label: "Menu" });
-      mk("mdi:magnify", "Recherche", { kind: "search", icon: "mdi:magnify", label: "Recherche" });
-      mk("mdi:microphone", "Assist", { kind: "assist", icon: "mdi:microphone", label: "Assist" });
-      mk("mdi:pencil", "Modifier", { kind: "edit", icon: "mdi:pencil", label: "Modifier", admin_only: true, disable_kiosk_mode: !!document.querySelector("kiosk-mode") || location.search.includes("disable_km") });
+      mk("mdi:menu", t.tpl.menu, { kind: "menu", icon: "mdi:menu", label: t.tpl.menu });
+      mk("mdi:magnify", t.tpl.search, { kind: "search", icon: "mdi:magnify", label: t.tpl.search });
+      mk("mdi:microphone", t.tpl.assist, { kind: "assist", icon: "mdi:microphone", label: t.tpl.assist });
+      mk("mdi:pencil", t.tpl.edit, { kind: "edit", icon: "mdi:pencil", label: t.tpl.edit, admin_only: true, disable_kiosk_mode: !!document.querySelector("kiosk-mode") || location.search.includes("disable_km") });
     } else {
-      mk("mdi:plus", t.addTile, { icon: "mdi:circle-outline", label: "" });
+      mk("mdi:toggle-switch-outline", t.addTileEntity, { entity: "" });
+      mk("mdi:link-variant", t.addTileLink, { icon: "mdi:link-variant", label: "", url: "" });
+      if (depth < 2) mk("mdi:folder-plus-outline", t.addTileFolder, { icon: "mdi:folder-outline", label: "", popup: [] });
     }
     container.appendChild(adds);
   }
@@ -2030,7 +2204,9 @@ if (!window.customCards.some((c) => c.type === CARD_TAG)) {
   window.customCards.push({
     type: CARD_TAG,
     name: "Fusion Navbar Card",
-    description: "Barre de navigation qui remplace le header : onglets, sous-menus, pastilles, états d'entités. Une seule carte par tableau de bord.",
+    description: String(navigator.language || "").startsWith("fr")
+      ? "Barre de navigation qui remplace le header : onglets, sous-menus, pastilles, états d'entités. Une seule carte par tableau de bord."
+      : "Navigation bar that replaces the header: tabs, sub-menus, badges, entity states. One card per dashboard.",
     preview: false,
   });
 }
