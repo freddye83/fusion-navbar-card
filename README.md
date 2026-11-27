@@ -4,6 +4,8 @@
 
 Barre de navigation pour Home Assistant qui **remplace le header** : onglets, sous-menus, pastilles, états d'entités, barre latérale, animations. Une seule carte par tableau de bord.
 
+![Fusion Navbar Card](https://raw.githubusercontent.com/freddye83/fusion-navbar-card/main/images/glass-dark.png)
+
 Inspirée de [holm-navbar-card](https://github.com/kaaribou/holm-navbar-card) (kaaribou) et [navbar-card](https://github.com/joseluis9595/lovelace-navbar-card) (joseluis9595).
 
 Barre de navigation qui remplace le header de Home Assistant. Elle reprend le meilleur de **holm-navbar-card** et de **navbar-card** et corrige leurs défauts.
@@ -94,6 +96,8 @@ Comportement : un appui suit `tap_action`, sinon `url`, sinon ouvre le sous-menu
 Dans un sous-menu, une tuile avec une `url` navigue ; une tuile avec une `entity` l'allume / l'éteint (lumière, interrupteur, volet…), lance un script / une scène ou appuie sur un bouton, sinon ouvre sa fiche ; un appui long ouvre toujours la fiche ; une tuile avec son propre `popup` ouvre un sous-niveau.
 
 ## Sous-menus (`popup`) en détail
+
+![Sous-menu](https://raw.githubusercontent.com/freddye83/fusion-navbar-card/main/images/submenu.png)
 
 Un sous-menu est une **liste de tuiles attachée à un onglet**, sous la clé `popup`. Il s'affiche dans un panneau au-dessus de la barre (ou à côté d'une barre latérale), avec un fil d'Ariane, un bouton retour et un bouton fermer. Échap ou un clic à côté ferme le panneau.
 
@@ -373,6 +377,8 @@ from: mon-dashboard
 - Pas de mini-lecteur Music Assistant (fonction propre à HOLM Music Card).
 
 ## Styles
+![Styles](https://raw.githubusercontent.com/freddye83/fusion-navbar-card/main/images/styles.png)
+
 | `style` | Rendu |
 |---|---|
 | `theme` | Carte du thème HA (fond, bordure, rayon, ombre) |
@@ -414,6 +420,8 @@ Si tu utilisais kiosk-mode seulement pour ça, retire sa configuration (`kiosk_m
 Plus généralement, un lien avec des paramètres (`?…`) n'est actif que si ces paramètres sont aussi dans l'URL courante.
 
 ## Barre latérale (`sidebar_left` / `sidebar_right`)
+![Barre latérale](https://raw.githubusercontent.com/freddye83/fusion-navbar-card/main/images/sidebar.png)
+
 Sur ordinateur, la barre prend la place d'une sidebar façon HA : pleine hauteur, collée au bord de la zone de contenu, avec un en-tête (bouton réduire / déployer et titre) et des lignes icône + libellé. Les pastilles sont à droite. Les boutons système (menu, recherche, Assist, modifier) sont regroupés en bas. Réduite, elle fait 56 px de large ; ce choix est mémorisé sur l'appareil. Avec `style: theme`, elle prend les couleurs de sidebar du thème (`--sidebar-background-color`, `--sidebar-selected-icon-color`…). Avec les autres styles, elle reprend leurs effets sur toute la ligne : bulle lumineuse et icônes qui brillent en `glass`, ligne enfoncée en `neumorphism`, surlignage en `solid`, contour en `outline`, trait vertical en `minimal`. La bulle glisse d'une ligne à l'autre et suit la largeur pendant le repli. Sur mobile, elle redevient une barre en bas ou en haut.
 
 ## Animations (`animation`)

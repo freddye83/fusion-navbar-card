@@ -2,6 +2,5 @@
   "name": "Fusion Navbar Card",
   "filename": "fusion-navbar-card.js",
   "content_in_root": true,
-  "render_readme": true,
   "homeassistant": "2025.1.0"
 }

@@ -4,6 +4,8 @@
 
 Navigation bar for Home Assistant that **replaces the header**: tabs, sub-menus, badges, entity states, sidebar, animations. One card per dashboard.
 
+![Fusion Navbar Card](https://raw.githubusercontent.com/freddye83/fusion-navbar-card/main/images/glass-dark.png)
+
 Inspired by [holm-navbar-card](https://github.com/kaaribou/holm-navbar-card) (kaaribou) and [navbar-card](https://github.com/joseluis9595/lovelace-navbar-card) (joseluis9595). It takes the best of both and fixes their shortcomings.
 
 | Original problem | Fusion solution |
@@ -92,6 +94,8 @@ Behaviour: a tap follows `tap_action`, otherwise `url`, otherwise opens the sub-
 In a sub-menu, a tile with a `url` navigates; a tile with an `entity` toggles it (light, switch, cover…), runs a script / scene or presses a button, otherwise opens its more-info; a long press always opens the more-info; a tile with its own `popup` opens a sub-level.
 
 ## Sub-menus (`popup`) in detail
+
+![Sub-menu](https://raw.githubusercontent.com/freddye83/fusion-navbar-card/main/images/submenu.png)
 
 A sub-menu is a **list of tiles attached to a tab**, under the `popup` key. It opens in a panel above the bar (or next to a sidebar), with a breadcrumb, a back button and a close button. Escape or a click outside closes the panel.
 
@@ -371,6 +375,8 @@ from: my-dashboard
 - No Music Assistant mini-player (a HOLM Music Card feature).
 
 ## Styles
+![Styles](https://raw.githubusercontent.com/freddye83/fusion-navbar-card/main/images/styles.png)
+
 | `style` | Look |
 |---|---|
 | `theme` | HA theme card (background, border, radius, shadow) |
@@ -412,6 +418,8 @@ If you only used kiosk-mode for this, remove its configuration (the dashboard's 
 More generally, a link with parameters (`?…`) is only active when those parameters are also in the current URL.
 
 ## Sidebar (`sidebar_left` / `sidebar_right`)
+![Sidebar](https://raw.githubusercontent.com/freddye83/fusion-navbar-card/main/images/sidebar.png)
+
 On desktop, the bar becomes an HA-style sidebar: full height, attached to the edge of the content area, with a header (collapse / expand button and title) and icon + label rows. Badges are on the right. System buttons (menu, search, Assist, edit) are grouped at the bottom. Collapsed, it is 56 px wide; the choice is remembered on the device. With `style: theme`, it uses the theme's sidebar colors (`--sidebar-background-color`, `--sidebar-selected-icon-color`…). With the other styles, it uses their effects on the whole row: glowing bubble and shining icons with `glass`, pressed row with `neumorphism`, highlight with `solid`, outline with `outline`, vertical line with `minimal`. The bubble slides from row to row and follows the width while collapsing. On mobile, it becomes a bottom or top bar again.
 
 ## Animations (`animation`)
