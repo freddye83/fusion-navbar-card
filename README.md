@@ -1,4 +1,4 @@
-# 🧭 Fusion Navbar Card — v1.6.0
+# 🧭 Fusion Navbar Card — v1.6.1
 
 🇫🇷 Français · [🇬🇧 English](README.en.md) · [Changelog](CHANGELOG.md)
 
@@ -47,7 +47,7 @@ Barre de navigation qui remplace le header de Home Assistant. Elle reprend le me
 ### Manuelle
 1. Copie `fusion-navbar-card.js` dans `/config/www/fusion-navbar-card/` (via Samba, File editor ou Studio Code Server). Crée le dossier s'il n'existe pas.
 2. **Paramètres → Tableaux de bord → ⋮ → Ressources → Ajouter une ressource**
-   - URL : `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.6.0`
+   - URL : `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.6.1`
    - Type : **Module JavaScript**
 3. Recharge la page avec Ctrl + F5. Dans l'application mobile : Paramètres de l'appli → Débogage → Vider le cache du frontend.
 4. À chaque mise à jour : remplace le fichier et incrémente `?v=` dans l'URL de la ressource.

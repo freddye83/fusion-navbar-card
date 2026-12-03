@@ -4,7 +4,7 @@
  * Remplace le header natif : onglets, sous-menus, pastilles, états d'entités.
  * Licence MIT.
  */
-const VERSION = "1.6.0";
+const VERSION = "1.6.1";
 const CARD_TAG = "fusion-navbar-card";
 const BAR_TAG = "fusion-navbar-bar";
 const EDITOR_TAG = "fusion-navbar-card-editor";
@@ -157,7 +157,7 @@ function resolveUrl(url, dash) {
 function viewIndexFor(views, key) {
   if (!views || !views.length) return key === "" || key == null ? 0 : null;
   if (key === "" || key == null) return 0;
-  const i = views.findIndex((v) => v.path === key);
+  const i = views.findIndex((v) => v.path && v.path === key);
   if (i >= 0) return i;
   if (/^\d+$/.test(key) && +key < views.length) return +key;
   return null;
@@ -1025,7 +1025,7 @@ class FusionNavbarBar extends HTMLElement {
     if (cfg.auto_views) {
       (ctx.srcViews || []).forEach((v, i) => {
         if (v.subview || !viewVisibleForUser(v.visible, hass)) return;
-        out.push({ icon: v.icon || (v.title ? "" : "mdi:view-dashboard-outline"), label: v.title || v.path || `${rt(hass).view} ${i + 1}`, url: `/${ctx.srcDash}/${v.path ?? i}` });
+        out.push({ icon: v.icon || (v.title ? "" : "mdi:view-dashboard-outline"), label: v.title || v.path || `${rt(hass).view} ${i + 1}`, url: `/${ctx.srcDash}/${v.path ? encodeURIComponent(v.path) : i}` });
       });
       if (cfg.routes.length && out.length) out.push({ kind: "sep" });
     }

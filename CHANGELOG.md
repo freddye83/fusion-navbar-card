@@ -4,6 +4,9 @@
 
 ## Français
 
+### 1.6.1
+- Correctif `auto_views` : une vue dont le chemin est vide (`path: ""`) renvoyait vers la vue principale ; l'onglet utilise maintenant l'index de la vue.
+
 ### 1.6.0
 - Nouvelle option `hide_sidebar` (`never`, `always`, `mobile`, `desktop`) : masque la sidebar native de HA, comme kiosk-mode. Elle revient en mode édition ; le bouton Menu de la barre l'affiche à la demande ; le bouton menu natif et le glissement de l'application sont bloqués.
 
@@ -49,6 +52,9 @@
 - Première version.
 
 ## English
+
+### 1.6.1
+- `auto_views` fix: a view with an empty path (`path: ""`) led to the main view; the tab now uses the view index.
 
 ### 1.6.0
 - New `hide_sidebar` option (`never`, `always`, `mobile`, `desktop`): hides the native HA sidebar, like kiosk-mode. It comes back in edit mode; the bar's Menu button shows it on demand; the native menu button and the app swipe are blocked.
