@@ -1,4 +1,4 @@
-# 🧭 Fusion Navbar Card — v1.6.1
+# 🧭 Fusion Navbar Card — v1.7.0
 
 🇫🇷 Français · [🇬🇧 English](README.en.md) · [Changelog](CHANGELOG.md)
 
@@ -47,7 +47,7 @@ Barre de navigation qui remplace le header de Home Assistant. Elle reprend le me
 ### Manuelle
 1. Copie `fusion-navbar-card.js` dans `/config/www/fusion-navbar-card/` (via Samba, File editor ou Studio Code Server). Crée le dossier s'il n'existe pas.
 2. **Paramètres → Tableaux de bord → ⋮ → Ressources → Ajouter une ressource**
-   - URL : `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.6.1`
+   - URL : `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.7.0`
    - Type : **Module JavaScript**
 3. Recharge la page avec Ctrl + F5. Dans l'application mobile : Paramètres de l'appli → Débogage → Vider le cache du frontend.
 4. À chaque mise à jour : remplace le fichier et incrémente `?v=` dans l'URL de la ressource.
@@ -72,6 +72,7 @@ Barre de navigation qui remplace le header de Home Assistant. Elle reprend le me
 | `shape` | `rounded`, `pill`, `square` | `rounded` |
 | `size` | `small`, `normal`, `large`, `xlarge` | `normal` |
 | `labels` / `desktop_labels` | `active`, `all`, `none` | `active` |
+| `label_position` | `below` (sous l'icône), `right` (à droite de l'icône ; la bulle englobe alors icône + libellé) | `below` |
 | `accent` | couleur (nom HA, #hex, `var(--…)`) | `--primary-color` |
 | `width` / `width_px` / `align` | `auto` `full` `fixed` / px / `center` `start` `end` | `auto` / 640 / `center` |
 | `mobile_position` / `mobile_style` | `bottom` `top` / `floating` `docked` | `bottom` / `floating` |
@@ -388,6 +389,10 @@ from: mon-dashboard
 | `solid` | Fond couleur d'accent, icônes en couleur de texte primaire |
 | `outline` | Transparent avec bordure, onglet actif cerclé |
 | `minimal` | Sans fond ni bordure, onglet actif souligné |
+
+Libellés à droite (`label_position: right`), avec `labels: active` ou `labels: all` :
+
+![Libellés à droite](https://raw.githubusercontent.com/freddye83/fusion-navbar-card/main/images/labels-right.png)
 
 Le neumorphisme utilise `--primary-background-color` du thème : la barre se confond avec le fond et le relief est calculé automatiquement, en clair comme en sombre. Si ton fond est une image ou un dégradé, fixe `neu_color` (ex. `"#e0e5ec"`). Pour un réglage fin, tu peux surcharger `--fnb-neu-light`, `--fnb-neu-dark` et `--fnb-neu-blur` dans `styles` (`:host { … }`).
 

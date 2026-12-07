@@ -4,6 +4,9 @@
 
 ## Français
 
+### 1.7.0
+- Nouvelle option `label_position` (`below` / `right`) : libellé sous l'icône ou à sa droite ; à droite, la bulle englobe icône + libellé (#1).
+
 ### 1.6.1
 - Correctif `auto_views` : une vue dont le chemin est vide (`path: ""`) renvoyait vers la vue principale ; l'onglet utilise maintenant l'index de la vue.
 
@@ -52,6 +55,9 @@
 - Première version.
 
 ## English
+
+### 1.7.0
+- New `label_position` option (`below` / `right`): label under the icon or to its right; on the right, the bubble wraps icon + label (#1).
 
 ### 1.6.1
 - `auto_views` fix: a view with an empty path (`path: ""`) led to the main view; the tab now uses the view index.

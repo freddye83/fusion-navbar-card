@@ -4,7 +4,7 @@
  * Remplace le header natif : onglets, sous-menus, pastilles, états d'entités.
  * Licence MIT.
  */
-const VERSION = "1.6.1";
+const VERSION = "1.7.0";
 const CARD_TAG = "fusion-navbar-card";
 const BAR_TAG = "fusion-navbar-bar";
 const EDITOR_TAG = "fusion-navbar-card-editor";
@@ -35,6 +35,7 @@ const DEFAULTS = {
   shape: "rounded", // rounded | pill | square
   size: "normal", // small | normal | large | xlarge
   labels: "active", // active | all | none
+  label_position: "below", // below | right (libellé sous l'icône ou à sa droite)
   desktop_labels: "", // vide = comme labels
   accent: "",
   mobile_position: "bottom", // bottom | top
@@ -493,6 +494,15 @@ nav.scroll-hide.top { transform: translateY(calc(-100% - 32px)); opacity: 0; }
 }
 .item.sel .label { font-weight: 600; }
 .txt-only { font-size: calc(var(--fnb-font) + 2px); padding: 0 6px; }
+/* Libellé à droite de l'icône */
+nav.lbl-right .item { flex-direction: row; gap: 4px; padding: 4px 10px 4px 4px; min-width: 0; }
+nav.lbl-right .item:not(:has(.label)) { padding-right: 4px; }
+nav.lbl-right .ind { width: calc(var(--fnb-icon) + 16px); height: calc(var(--fnb-icon) + 16px); }
+nav.lbl-right .label { font-size: calc(var(--fnb-font) + 2px); max-width: 12em; }
+nav.lbl-right.v .item { justify-content: flex-start; }
+nav.glass.lbl-right .item, nav.glass.lbl-right .indicator { border-radius: 999px; }
+nav.lbl-right .indicator { border-radius: 999px; }
+nav.sidebar .indicator, nav.sidebar .item { border-radius: 8px; }
 .badge {
   position: absolute; top: -3px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px;
   box-sizing: border-box; border-radius: 8px; background: var(--badge-color, var(--error-color, #db4437));
@@ -989,7 +999,7 @@ class FusionNavbarBar extends HTMLElement {
       x = sel.offsetLeft + (t === sel ? 0 : t.offsetLeft);
       y = sel.offsetTop + (t === sel ? 0 : t.offsetTop);
       w = t.offsetWidth; h = t.offsetHeight;
-      const bw = this.cfg.bubble_width;
+      const bw = this.cfg.bubble_width === "auto" && this.cfg.label_position === "right" ? "item" : this.cfg.bubble_width;
       if (bw === "item" && this.cfg.style !== "minimal") { x = sel.offsetLeft; y = sel.offsetTop; w = sel.offsetWidth; h = sel.offsetHeight; }
       else if (bw === "custom") {
         const cw = Math.max(8, Number(this.cfg.bubble_width_px) || w);
@@ -1122,6 +1132,7 @@ class FusionNavbarBar extends HTMLElement {
       this.side === "top" ? "top" : this.side === "bottom" ? "bottom" : this.side,
       !docked && !sb && cfg.width === "full" && this.orient === "h" ? "full" : "",
       sb ? "sidebar" : "", sb && this.collapsed ? "collapsed" : "", sb && cfg.style === "theme" ? "sb-theme" : "",
+      !sb && cfg.label_position === "right" ? "lbl-right" : "",
       ...keep,
     ].filter(Boolean).join(" ");
     nav.style.width = !docked && !sb && cfg.width === "fixed" && this.orient === "h" ? `min(${cfg.width_px}px, 100%)` : "";
@@ -1768,7 +1779,7 @@ const I18N = {
     hide_header: "Masquer le header natif", hide_sidebar: "Masquer la sidebar de HA", auto_views: "Générer les onglets depuis les vues", subview_back: "Bouton retour sur les sous-vues",
     auto_padding: "Marge automatique du contenu", hide_in_edit: "Masquer la barre en mode édition",
     style: "Style", shape: "Forme", size: "Taille", labels: "Libellés", desktop_labels: "Libellés (ordinateur)", accent: "Couleur d'accent",
-    bubble_width: "Largeur des bulles", bubble_width_px: "Largeur des bulles (px)", glass_tone: "Teinte du verre", animation: "Animations",
+    label_position: "Position des libellés", bubble_width: "Largeur des bulles", bubble_width_px: "Largeur des bulles (px)", glass_tone: "Teinte du verre", animation: "Animations",
     sidebar_title: "Titre de la barre latérale", sidebar_width: "Largeur de la barre latérale", sidebar_collapsed: "Barre latérale réduite par défaut",
     disable_kiosk_mode: "Désactiver kiosk-mode pendant l'édition",
     neu_color: "Couleur de base (neumorphisme)", neu_depth: "Profondeur du relief", width: "Largeur", width_px: "Largeur fixe (px)", align: "Alignement",
@@ -1795,6 +1806,7 @@ const I18N = {
       shape: { rounded: "Arrondie (thème)", pill: "Pilule", square: "Carrée" },
       size: { small: "Petite", normal: "Normale", large: "Grande", xlarge: "Très grande" },
       labels: { active: "Onglet actif", all: "Tous", none: "Aucun" },
+      label_position: { below: "Sous l'icône", right: "À droite de l'icône" },
       desktop_labels: { "": "Comme mobile", active: "Onglet actif", all: "Tous", none: "Aucun" },
       width: { auto: "Automatique (contenu)", full: "Pleine largeur", fixed: "Fixe" },
       align: { center: "Centrée sur le contenu", start: "Début", end: "Fin" },
@@ -1816,7 +1828,7 @@ const I18N = {
     hide_header: "Hide native header", hide_sidebar: "Hide the HA sidebar", auto_views: "Generate tabs from views", subview_back: "Back button on subviews",
     auto_padding: "Automatic content padding", hide_in_edit: "Hide bar in edit mode",
     style: "Style", shape: "Shape", size: "Size", labels: "Labels", desktop_labels: "Labels (desktop)", accent: "Accent color",
-    bubble_width: "Bubble width", bubble_width_px: "Bubble width (px)", glass_tone: "Glass tint", animation: "Animations",
+    label_position: "Label position", bubble_width: "Bubble width", bubble_width_px: "Bubble width (px)", glass_tone: "Glass tint", animation: "Animations",
     sidebar_title: "Sidebar title", sidebar_width: "Sidebar width", sidebar_collapsed: "Sidebar collapsed by default",
     disable_kiosk_mode: "Disable kiosk-mode while editing",
     neu_color: "Base color (neumorphism)", neu_depth: "Relief depth", width: "Width", width_px: "Fixed width (px)", align: "Alignment",
@@ -1843,6 +1855,7 @@ const I18N = {
       shape: { rounded: "Rounded (theme)", pill: "Pill", square: "Square" },
       size: { small: "Small", normal: "Normal", large: "Large", xlarge: "Extra large" },
       labels: { active: "Active tab", all: "All", none: "None" },
+      label_position: { below: "Below the icon", right: "Right of the icon" },
       desktop_labels: { "": "Same as mobile", active: "Active tab", all: "All", none: "None" },
       width: { auto: "Automatic (content)", full: "Full width", fixed: "Fixed" },
       align: { center: "Centered on content", start: "Start", end: "End" },
@@ -1975,6 +1988,7 @@ class FusionNavbarCardEditor extends HTMLElement {
           sel("size", ["small", "normal", "large", "xlarge"]),
           sel("glass_tone", ["auto", "dark", "light"]),
           sel("labels", ["active", "all", "none"]),
+          sel("label_position", ["below", "right"]),
           sel("desktop_labels", ["", "active", "all", "none"]),
           sel("width", ["auto", "full", "fixed"]),
           { name: "width_px", selector: { number: { min: 200, max: 2000, step: 10, mode: "box", unit_of_measurement: "px" } } },

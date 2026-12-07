@@ -1,4 +1,4 @@
-# 🧭 Fusion Navbar Card — v1.6.1
+# 🧭 Fusion Navbar Card — v1.7.0
 
 [🇫🇷 Français](README.md) · 🇬🇧 English · [Changelog](CHANGELOG.md)
 
@@ -45,7 +45,7 @@ Inspired by [holm-navbar-card](https://github.com/kaaribou/holm-navbar-card) (ka
 ### Manual
 1. Copy `fusion-navbar-card.js` to `/config/www/fusion-navbar-card/` (via Samba, File editor or Studio Code Server). Create the folder if needed.
 2. **Settings → Dashboards → ⋮ → Resources → Add resource**
-   - URL: `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.6.1`
+   - URL: `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.7.0`
    - Type: **JavaScript module**
 3. Reload with Ctrl + F5. In the mobile app: App settings → Debugging → Reset frontend cache.
 4. On every update: replace the file and bump `?v=` in the resource URL.
@@ -70,6 +70,7 @@ Inspired by [holm-navbar-card](https://github.com/kaaribou/holm-navbar-card) (ka
 | `shape` | `rounded`, `pill`, `square` | `rounded` |
 | `size` | `small`, `normal`, `large`, `xlarge` | `normal` |
 | `labels` / `desktop_labels` | `active`, `all`, `none` | `active` |
+| `label_position` | `below` (under the icon), `right` (right of the icon; the bubble then wraps icon + label) | `below` |
 | `accent` | color (HA name, #hex, `var(--…)`) | `--primary-color` |
 | `width` / `width_px` / `align` | `auto` `full` `fixed` / px / `center` `start` `end` | `auto` / 640 / `center` |
 | `mobile_position` / `mobile_style` | `bottom` `top` / `floating` `docked` | `bottom` / `floating` |
@@ -386,6 +387,10 @@ from: my-dashboard
 | `solid` | Accent color background, icons in primary text color |
 | `outline` | Transparent with border, active tab outlined |
 | `minimal` | No background or border, active tab underlined |
+
+Labels on the right (`label_position: right`), with `labels: active` or `labels: all`:
+
+![Labels on the right](https://raw.githubusercontent.com/freddye83/fusion-navbar-card/main/images/labels-right.png)
 
 Neumorphism uses the theme's `--primary-background-color`: the bar blends with the background and the relief is computed automatically, in light and dark. If your background is an image or a gradient, set `neu_color` (e.g. `"#e0e5ec"`). For fine-tuning, override `--fnb-neu-light`, `--fnb-neu-dark` and `--fnb-neu-blur` in `styles` (`:host { … }`).
 
