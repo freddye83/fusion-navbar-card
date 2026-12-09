@@ -4,6 +4,9 @@
 
 ## Français
 
+### 1.7.1
+- Correctif : sur une vue juste un peu plus haute que l'écran, le défilement remontait tout seul en haut (la marge réservée aux barres disparaissait un instant à chaque mise à jour).
+
 ### 1.7.0
 - Nouvelle option `label_position` (`below` / `right`) : libellé sous l'icône ou à sa droite ; à droite, la bulle englobe icône + libellé (#1).
 
@@ -55,6 +58,9 @@
 - Première version.
 
 ## English
+
+### 1.7.1
+- Fix: on a view only slightly taller than the screen, scrolling jumped back to the top (the space reserved for the bars briefly disappeared on every update).
 
 ### 1.7.0
 - New `label_position` option (`below` / `right`): label under the icon or to its right; on the right, the bubble wraps icon + label (#1).

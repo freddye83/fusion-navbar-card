@@ -4,7 +4,7 @@
  * Remplace le header natif : onglets, sous-menus, pastilles, états d'entités.
  * Licence MIT.
  */
-const VERSION = "1.7.0";
+const VERSION = "1.7.1";
 const CARD_TAG = "fusion-navbar-card";
 const BAR_TAG = "fusion-navbar-bar";
 const EDITOR_TAG = "fusion-navbar-card-editor";
@@ -1611,7 +1611,8 @@ const Ctl = {
     // Header + marges
     const hideHeader = !this.editMode && shown.some((b) => b.wantsHideHeader());
     const header = sr.querySelector(".header");
-    this.applyRootStyle(sr, hideHeader, null);
+    // Pas d'écriture intermédiaire du style : elle retirait un instant la marge du haut,
+    // la page raccourcissait et le navigateur remontait le défilement à 0.
     const rect = root.getBoundingClientRect();
     const hRect = header && !hideHeader ? header.getBoundingClientRect() : null;
     const headerBottom = hRect && hRect.height ? hRect.bottom : rect.top;
