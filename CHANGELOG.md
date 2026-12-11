@@ -4,6 +4,9 @@
 
 ## Français
 
+### 1.7.2
+- Correctif : la flèche retour des sous-vues ouvertes depuis la barre revient à la vue d'origine (et non plus à la première vue du tableau de bord). La carte marque désormais ses navigations comme le fait Home Assistant.
+
 ### 1.7.1
 - Correctif : sur une vue juste un peu plus haute que l'écran, le défilement remontait tout seul en haut (la marge réservée aux barres disparaissait un instant à chaque mise à jour).
 
@@ -58,6 +61,9 @@
 - Première version.
 
 ## English
+
+### 1.7.2
+- Fix: the back arrow of subviews opened from the bar returns to the view you came from (instead of the dashboard's first view). The card now tags its navigations the way Home Assistant does.
 
 ### 1.7.1
 - Fix: on a view only slightly taller than the screen, scrolling jumped back to the top (the space reserved for the bars briefly disappeared on every update).

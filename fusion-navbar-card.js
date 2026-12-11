@@ -4,7 +4,7 @@
  * Remplace le header natif : onglets, sous-menus, pastilles, états d'entités.
  * Licence MIT.
  */
-const VERSION = "1.7.1";
+const VERSION = "1.7.2";
 const CARD_TAG = "fusion-navbar-card";
 const BAR_TAG = "fusion-navbar-bar";
 const EDITOR_TAG = "fusion-navbar-card-editor";
@@ -141,8 +141,16 @@ function fire(node, type, detail, opts = {}) {
 function navigate(path, replace = false) {
   // kiosk-mode ne lit « disable_km » qu'au chargement de la page : rechargement complet obligatoire
   if (/[?&]disable_km(=|&|$)/.test(String(path))) { window.location.assign(path); return; }
-  if (replace) history.replaceState(null, "", path);
-  else history.pushState(null, "", path);
+  // Même marquage que navigate() de HA : l'entrée garde la page d'origine (`from`),
+  // sinon la flèche retour des sous-vues croit qu'il n'y a pas de page précédente
+  // et renvoie à la racine du tableau de bord.
+  const cur = location.pathname + location.search;
+  if (replace) {
+    const { root, from } = history.state || {};
+    const st = root ? { root: true } : {};
+    if (from !== undefined) st.from = from;
+    history.replaceState(Object.keys(st).length ? st : null, "", path);
+  } else history.pushState({ from: cur }, "", path);
   window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace } }));
 }
 
@@ -1223,8 +1231,8 @@ class FusionNavbarBar extends HTMLElement {
       case "back": {
         const bp = r._back || ctx.views?.[ctx.viewIndex]?.back_path;
         if (bp) navigate(resolveUrl(bp, ctx.dash));
-        else if (history.length > 1) history.back();
-        else navigate(`/${ctx.dash}`);
+        else if (history.state?.from !== undefined) history.back();
+        else navigate(`/${ctx.dash}`, true);
         return;
       }
       default: break;

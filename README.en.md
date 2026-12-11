@@ -1,4 +1,4 @@
-# 🧭 Fusion Navbar Card — v1.7.1
+# 🧭 Fusion Navbar Card — v1.7.2
 
 [🇫🇷 Français](README.md) · 🇬🇧 English · [Changelog](CHANGELOG.md)
 
@@ -45,7 +45,7 @@ Inspired by [holm-navbar-card](https://github.com/kaaribou/holm-navbar-card) (ka
 ### Manual
 1. Copy `fusion-navbar-card.js` to `/config/www/fusion-navbar-card/` (via Samba, File editor or Studio Code Server). Create the folder if needed.
 2. **Settings → Dashboards → ⋮ → Resources → Add resource**
-   - URL: `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.7.1`
+   - URL: `/local/fusion-navbar-card/fusion-navbar-card.js?v=1.7.2`
    - Type: **JavaScript module**
 3. Reload with Ctrl + F5. In the mobile app: App settings → Debugging → Reset frontend cache.
 4. On every update: replace the file and bump `?v=` in the resource URL.
